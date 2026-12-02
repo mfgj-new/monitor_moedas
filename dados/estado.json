@@ -1,0 +1,16 @@
+{
+  "carteira": {
+    "caixa": 1000,
+    "taxa": 0.001,
+    "deslize": 0.0005,
+    "risco_por_operacao": 0.01,
+    "max_por_moeda": 0.25,
+    "valor_minimo": 10,
+    "posicoes": {}
+  },
+  "ultima_vela": "2026-12-02T12:00:00+00:00",
+  "alertas": {},
+  "ultimo_resumo": "2026-12-02",
+  "criado_em": "2026-12-02T18:38+00:00",
+  "saldo_inicial": 1000
+}
