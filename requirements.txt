@@ -2,3 +2,4 @@ requests>=2.31
 pandas>=2.1
 PyYAML>=6.0
 pytest>=8.0
+anthropic>=2.16,<3

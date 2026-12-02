@@ -11,12 +11,19 @@ import pandas as pd
 
 from .alertas import enviar, fmt_pct, fmt_usd
 from .carteira import Carteira
+from .contexto import explicar
 from .dados import agrupar, baixar_velas, inicio_hora_atual
 from .estrategia import passo
 from .indicadores import calcular, velas_de_aquecimento
 
 CAMPOS_OPERACAO = ["quando", "moeda", "lado", "preco", "qtd", "valor", "stop", "motivo",
                    "resultado", "resultado_pct"]
+
+
+def _variacoes(df1: pd.DataFrame) -> tuple[float, float]:
+    """Variação em 24h e em 7 dias, a partir das velas de 1h."""
+    f = df1["fechamento"]
+    return float(f.iloc[-1] / f.iloc[-25] - 1), float(f.iloc[-1] / f.iloc[-min(169, len(f))] - 1)
 
 
 def _carregar_estado(arq: Path, cfg: dict) -> dict:
@@ -95,24 +102,28 @@ def rodar(cfg: dict, pasta: Path, forcar_resumo: bool = False) -> None:
     horas_baixar = (velas_de_aquecimento(p) * 2) * horas + 25
 
     velas, precos, mensagens = {}, {}, []
+    var24, var7, alertadas = {}, {}, []
     for m in cfg["moedas"]:
         df1 = baixar_velas(m, horas_baixar, fim)
         precos[m] = float(df1["fechamento"].iloc[-1])
+        var24[m], var7[m] = _variacoes(df1)
         velas[m] = calcular(agrupar(df1, horas, fim), p)
         # alerta de variação forte em 24h
-        var = df1["fechamento"].iloc[-1] / df1["fechamento"].iloc[-25] - 1
+        var = var24[m]
         ultimo = estado["alertas"].get(m)
         pode = ultimo is None or agora - datetime.fromisoformat(ultimo) >= timedelta(hours=al["intervalo_repetir_horas"])
         if abs(var) >= al["variacao_24h"] and pode:
             verbo = "subiu" if var > 0 else "caiu"
             mensagens.append(f"⚠️ {m} {verbo} {fmt_pct(abs(var))[1:]} em 24h (agora {fmt_usd(precos[m])})")
             estado["alertas"][m] = agora.isoformat(timespec="minutes")
+            alertadas.append(m)
 
     # moedas tiradas do config continuam sendo acompanhadas até a posição fechar
     for m in cart.posicoes:
         if m not in velas:
             df1 = baixar_velas(m, horas_baixar, fim)
             precos[m] = float(df1["fechamento"].iloc[-1])
+            var24[m], var7[m] = _variacoes(df1)
             velas[m] = calcular(agrupar(df1, horas, fim), p)
 
     tempos = sorted(set().union(*(df.index for df in velas.values())))
@@ -125,6 +136,16 @@ def rodar(cfg: dict, pasta: Path, forcar_resumo: bool = False) -> None:
         estado["ultima_vela"] = tempos[-1].isoformat()
 
     mensagens += [_msg_evento(e) for e in eventos]
+
+    # agente de contexto: o Claude pesquisa as notícias das moedas que tiveram novidade
+    situacoes = {}
+    for m in dict.fromkeys(alertadas + [e["moeda"] for e in eventos]):
+        acoes = [f"a estratégia fez {e['lado']} ({e['motivo']})" for e in eventos if e["moeda"] == m]
+        situacoes[m] = (f"preço {fmt_usd(precos[m])}, 24h {fmt_pct(var24[m])}, 7 dias {fmt_pct(var7[m])}"
+                        + ("; " + "; ".join(acoes) if acoes else ""))
+    contexto = explicar(situacoes, cfg)
+    if contexto:
+        mensagens.append("🔎 Contexto (Claude)\n" + contexto)
     if eventos:
         _anexar_csv(pasta / "operacoes.csv", CAMPOS_OPERACAO, eventos)
     _anexar_csv(pasta / "patrimonio.csv", ["tempo", "patrimonio", "caixa"],

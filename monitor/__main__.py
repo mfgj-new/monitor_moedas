@@ -3,6 +3,7 @@
   python -m monitor rodar --resumo     # idem, e manda o resumo da carteira agora
   python -m monitor backtest --dias 365 [--ate 2025-06-01]
   python -m monitor testar-telegram
+  python -m monitor contexto SOL-USD [ETH-USD ...]   # testa o agente de contexto
 """
 from __future__ import annotations
 
@@ -26,6 +27,8 @@ def main() -> None:
     b.add_argument("--ate", help="data final AAAA-MM-DD (padrão: agora)")
     b.add_argument("--saida", type=Path, default=RAIZ / "backtest")
     sub.add_parser("testar-telegram", help="manda uma mensagem de teste")
+    c = sub.add_parser("contexto", help="pede ao Claude o contexto de notícias das moedas")
+    c.add_argument("moedas", nargs="+")
     a = ap.parse_args()
 
     cfg = yaml.safe_load(a.config.read_text())
@@ -40,6 +43,20 @@ def main() -> None:
         if not telegram_configurado():
             print("Defina TELEGRAM_TOKEN e TELEGRAM_CHAT_ID (veja o README).")
         enviar("👋 Teste do monitor de moedas: se chegou aqui, os alertas vão funcionar.")
+    elif a.cmd == "contexto":
+        from .alertas import fmt_pct, fmt_usd
+        from .ao_vivo import _variacoes
+        from .contexto import ativo, explicar
+        from .dados import baixar_velas
+        if not ativo(cfg):
+            raise SystemExit("Defina ANTHROPIC_API_KEY (e contexto.ativo: true no config.yaml).")
+        situacoes = {}
+        for m in a.moedas:
+            df1 = baixar_velas(m, 200)
+            v24, v7 = _variacoes(df1)
+            situacoes[m] = (f"preço {fmt_usd(df1['fechamento'].iloc[-1])}, 24h {fmt_pct(v24)}, "
+                            f"7 dias {fmt_pct(v7)}")
+        print(explicar(situacoes, cfg) or "(sem resposta)")
 
 
 if __name__ == "__main__":

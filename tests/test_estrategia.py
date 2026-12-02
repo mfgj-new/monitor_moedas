@@ -56,3 +56,9 @@ def test_carteira_ida_e_volta():
     c.comprar("X", 100, 90, "t", "teste", {})
     c2 = Carteira.de_dict(c.para_dict())
     assert c2.posicoes["X"].qtd == c.posicoes["X"].qtd and c2.caixa == c.caixa
+
+
+def test_contexto_desligado_sem_chave(monkeypatch):
+    from monitor.contexto import explicar
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    assert explicar({"BTC-USD": "caiu 9%"}, {"contexto": {"ativo": True}}) is None

@@ -16,7 +16,8 @@ GitHub Actions (de hora em hora)
        2. junta em velas de 4h e calcula EMA, RSI, ATR e canais
        3. para cada vela de 4h nova: checa stops e saídas, depois entradas
        4. salva carteira e ordens no ramo `paper` (pasta dados/)
-       5. manda as novidades no Telegram
+       5. se houve compra, venda ou alerta: o agente de contexto (Claude) pesquisa as notícias
+       6. manda as novidades no Telegram
 ```
 
 **Estratégia "rompimento com tendência":**
@@ -65,6 +66,37 @@ python -m pytest                                    # testes (sem internet)
 
 Sem os segredos, o monitor roda do mesmo jeito e as mensagens aparecem só no log do Actions.
 
+## Agente de contexto (Claude)
+
+Quando sai uma compra, uma venda ou um alerta de variação, o monitor manda para o Claude as moedas
+envolvidas, com preço e variação de 24h e 7 dias. O Claude pesquisa na web (até 5 buscas) as
+notícias das últimas 72h e devolve 2 ou 3 frases por moeda com o motivo provável e a fonte, mais
+uma linha "De olho:". O resumo vai junto na mesma mensagem do Telegram:
+
+```
+⚠️ SOL-USD caiu 9,4% em 24h (agora $118,20)
+
+🔎 Contexto (Claude)
+SOL-USD: ... (CoinDesk)
+De olho: ...
+```
+
+O agente **só explica**: não decide nada. Quem compra e vende continua sendo a regra fixa.
+
+**Para ligar:**
+
+1. Crie uma chave em https://platform.claude.com, no menu API keys. A cobrança é separada da
+   assinatura do claude.ai e é pré-paga: coloque um pouco de crédito, por exemplo US$ 5.
+2. No GitHub, crie o segredo `ANTHROPIC_API_KEY` com ela, no mesmo lugar dos segredos do Telegram.
+3. Para testar no computador: `ANTHROPIC_API_KEY=... python -m monitor contexto SOL-USD BTC-USD`
+
+**Custo:** só roda quando há novidade, que costuma ser poucas vezes por semana. Cada chamada fica
+em torno de US$ 0,10 a 0,30 (buscas mais o texto das páginas lidas), ou seja, poucos dólares por
+mês. Para gastar menos, troque `contexto.modelo` para `claude-sonnet-5-5` ou baixe
+`contexto.max_buscas`.
+
+Se a chave faltar ou a API falhar, o monitor segue normal, só sem o resumo.
+
 ## Onde ver os resultados
 
 No ramo **`paper`** do repositório, pasta `dados/`:
@@ -90,6 +122,9 @@ próxima rodada.
 | Indicadores novos | `monitor/indicadores.py` → `calcular()` |
 | Texto das mensagens | `monitor/ao_vivo.py` (`_msg_evento`, `resumo`) |
 | Fonte das cotações | `monitor/dados.py` |
+| Ligar/desligar o agente de contexto, modelo, esforço, número de buscas | `config.yaml` → `contexto` |
+| O que o agente de contexto escreve (instruções) | `monitor/contexto.py` → `INSTRUCOES` |
+| Quando o agente é chamado e o que ele recebe | `monitor/ao_vivo.py` → bloco "agente de contexto" |
 | Frequência das rodadas | `.github/workflows/monitor.yml` → `cron` |
 
 Mudou a estratégia? Rode o backtest em **vários anos** (`--ate`) antes de confiar. Se só um
@@ -97,8 +132,7 @@ ano melhora, é sorte (overfitting).
 
 ## Próximos passos
 
-- [ ] **Agente de contexto (Claude):** quando sair um alerta, buscar notícias e mandar um
-      resumo de 3 linhas do motivo provável.
+- [x] **Agente de contexto (Claude):** resumo das notícias junto de cada alerta.
 - [ ] Gráfico do patrimônio contra "só segurar" (página com `patrimonio.csv`).
 - [ ] Testar uma segunda estratégia em paralelo, com carteira separada, para comparar.
 - [ ] Só depois de 2 ou 3 meses de paper: pensar em dinheiro real, com chave **sem
