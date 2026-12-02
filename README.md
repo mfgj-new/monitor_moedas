@@ -1,0 +1,105 @@
+# Monitor de moedas (paper trading)
+
+Agente que acompanha BTC, ETH, SOL e XRP, aplica uma estratégia de regras fixas e opera
+**com dinheiro de mentira**. Manda alertas no Telegram: compras, vendas, variações fortes
+em 24h e um resumo diário da carteira.
+
+Ele não usa chave de corretora e não tem como mexer em dinheiro de verdade. Só lê a API
+pública de cotações da Coinbase.
+
+## Como funciona
+
+```
+GitHub Actions (de hora em hora)
+  └─ python -m monitor rodar
+       1. baixa as velas de 1h de cada moeda (Coinbase, API pública)
+       2. junta em velas de 4h e calcula EMA, RSI, ATR e canais
+       3. para cada vela de 4h nova: checa stops e saídas, depois entradas
+       4. salva carteira e ordens no ramo `paper` (pasta dados/)
+       5. manda as novidades no Telegram
+```
+
+**Estratégia "rompimento com tendência":**
+
+- **Compra** quando o fechamento passa da máxima das últimas 20 velas, o preço está acima
+  da EMA 100 e o RSI está abaixo de 80.
+- **Tamanho da posição:** se o stop for atingido, perde-se cerca de 1% do patrimônio.
+  Cada moeda tem teto de 25% do patrimônio.
+- **Vende** no stop móvel (preço − 3 × ATR, que só sobe) ou quando fecha abaixo da mínima
+  das últimas 10 velas.
+
+O backtest (`monitor/backtest.py`) usa exatamente as mesmas funções do modo ao vivo.
+
+### Resultado no histórico (velas de 4h, taxa de 0,1%, US$ 1.000 de mentira)
+
+| Período (365 dias até) | Estratégia | Pior queda | Só segurar | Pior queda |
+|---|---|---|---|---|
+| 01/12/2023 | +33,7% | −14,0% | +150,5% | −33,5% |
+| 01/12/2024 | +43,2% | −20,5% | +182,8% | −36,2% |
+| 01/12/2025 | +7,7% | −16,5% | −13,9% | −49,5% |
+| 02/12/2026 | −17,4% | −19,1% | −45,6% | −52,2% |
+
+Leitura honesta: nos anos de alta forte, perde feio para "só segurar". A vantagem é que a
+queda máxima fica perto de 20%, contra cerca de 50%. O acerto fica em torno de 30%: ganha
+pouco nas operações certas grandes e perde pouco nas muitas erradas. Isso **não é** uma
+máquina de dinheiro. É uma base para medir ideias novas no paper trading.
+
+## Rodar no computador
+
+```bash
+pip install -r requirements.txt
+python -m monitor backtest --dias 365              # testa no último ano
+python -m monitor backtest --dias 365 --ate 2024-12-01
+python -m monitor rodar --resumo                   # uma rodada do paper trading (estado em dados/)
+python -m pytest                                    # testes (sem internet)
+```
+
+## Alertas no Telegram
+
+1. No Telegram, fale com **@BotFather**, mande `/newbot` e guarde o token.
+2. Mande qualquer mensagem para o seu bot novo.
+3. Abra `https://api.telegram.org/bot<TOKEN>/getUpdates` e copie o número em `"chat":{"id": ...}`.
+4. No GitHub: **Settings → Secrets and variables → Actions → New repository secret**.
+   Crie `TELEGRAM_TOKEN` e `TELEGRAM_CHAT_ID`.
+5. Na aba **Actions → Monitor de moedas → Run workflow**, marque "Mandar o resumo" e rode.
+
+Sem os segredos, o monitor roda do mesmo jeito e as mensagens aparecem só no log do Actions.
+
+## Onde ver os resultados
+
+No ramo **`paper`** do repositório, pasta `dados/`:
+
+- `RELATORIO.md`: carteira atual e últimas ordens, legível direto no GitHub
+- `operacoes.csv`: todas as compras e vendas, com motivo e resultado
+- `patrimonio.csv`: patrimônio a cada hora (para fazer gráfico depois)
+- `estado.json`: estado interno (caixa, posições, stops)
+
+Para **zerar a carteira** e começar de novo, apague o ramo `paper`. Ele é recriado na
+próxima rodada.
+
+## Onde alterar
+
+| O que | Onde |
+|---|---|
+| Moedas acompanhadas | `config.yaml` → `moedas` (pares da Coinbase em USD) |
+| Tamanho da vela (1h, 4h, 1 dia...) | `config.yaml` → `tempo_grafico_horas` |
+| Saldo inicial, taxa, deslize, risco por operação, teto por moeda | `config.yaml` → `carteira` |
+| Parâmetros da estratégia (canais, EMA, RSI, stop) | `config.yaml` → `estrategia` |
+| Alerta de variação em 24h e hora do resumo diário | `config.yaml` → `alertas` |
+| Regras de compra e venda (lógica) | `monitor/estrategia.py` → `passo()` |
+| Indicadores novos | `monitor/indicadores.py` → `calcular()` |
+| Texto das mensagens | `monitor/ao_vivo.py` (`_msg_evento`, `resumo`) |
+| Fonte das cotações | `monitor/dados.py` |
+| Frequência das rodadas | `.github/workflows/monitor.yml` → `cron` |
+
+Mudou a estratégia? Rode o backtest em **vários anos** (`--ate`) antes de confiar. Se só um
+ano melhora, é sorte (overfitting).
+
+## Próximos passos
+
+- [ ] **Agente de contexto (Claude):** quando sair um alerta, buscar notícias e mandar um
+      resumo de 3 linhas do motivo provável.
+- [ ] Gráfico do patrimônio contra "só segurar" (página com `patrimonio.csv`).
+- [ ] Testar uma segunda estratégia em paralelo, com carteira separada, para comparar.
+- [ ] Só depois de 2 ou 3 meses de paper: pensar em dinheiro real, com chave **sem
+      permissão de saque** e limite de perda diária.

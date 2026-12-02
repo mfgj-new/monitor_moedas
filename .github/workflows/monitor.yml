@@ -1,0 +1,55 @@
+name: Monitor de moedas
+
+on:
+  schedule:
+    - cron: "7 * * * *"   # todo minuto 7 de cada hora, em UTC (o GitHub às vezes atrasa alguns minutos)
+  workflow_dispatch:      # botão "Run workflow" na aba Actions
+    inputs:
+      resumo:
+        description: "Mandar o resumo da carteira agora"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write         # para salvar o estado no ramo "paper"
+
+concurrency:
+  group: monitor          # nunca duas rodadas ao mesmo tempo
+  cancel-in-progress: false
+
+jobs:
+  rodar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Pegar o estado da carteira (ramo paper)
+        run: |
+          if git fetch --depth=1 origin paper:paper; then
+            git worktree add estado paper
+          else
+            git worktree add --orphan -b paper estado
+          fi
+
+      - name: Rodada do paper trading
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python -m monitor rodar --dados estado/dados ${{ inputs.resumo && '--resumo' || '' }}
+
+      - name: Salvar o estado
+        working-directory: estado
+        run: |
+          git config user.name "monitor-moedas"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dados
+          git diff --cached --quiet || git commit -q -m "rodada $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q origin paper

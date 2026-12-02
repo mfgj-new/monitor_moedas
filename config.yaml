@@ -1,0 +1,40 @@
+# Configuração do monitor de moedas (paper trading: dinheiro de mentira).
+# Tudo que dá para ajustar sem mexer no código está aqui.
+
+# Pares da Coinbase, cotados em dólar. Para ver os pares que existem:
+# https://api.exchange.coinbase.com/products
+moedas:
+  - BTC-USD   # Bitcoin: a mais líquida, puxa o mercado todo
+  - ETH-USD   # Ethereum: segunda maior, um pouco mais volátil que o BTC
+  - SOL-USD   # Solana: bem mais volátil, tendências fortes
+  - XRP-USD   # XRP: liquidez alta, movimentos menos ligados ao ETH/SOL
+
+# Tamanho da vela usada pela estratégia, em horas (as velas de 1h são agrupadas).
+# 4h = menos ruído e menos taxa que 1h. Valores que fazem sentido: 1, 2, 4, 6, 12, 24.
+tempo_grafico_horas: 4
+
+carteira:
+  saldo_inicial: 1000        # dólares de mentira para começar
+  taxa: 0.001                # taxa da corretora por ordem (0.001 = 0,1%, Binance). Coinbase cobra mais.
+  deslize: 0.0005            # diferença entre o preço visto e o executado (0.0005 = 0,05%)
+  risco_por_operacao: 0.01   # quanto do patrimônio se perde se o stop for atingido (0.01 = 1%)
+  max_por_moeda: 0.25        # teto de cada posição em relação ao patrimônio (0.25 = 25%)
+  valor_minimo: 10           # não abre posição menor que isso (dólares)
+
+# Estratégia "rompimento com tendência" (parecida com a das tartarugas):
+# compra quando o fechamento passa da máxima das últimas `canal_entrada` velas,
+# desde que o preço esteja acima da média de tendência e o RSI não esteja esticado.
+# Vende no stop móvel (preço − atr_stop × ATR) ou quando fecha abaixo da mínima das últimas `canal_saida` velas.
+estrategia:
+  canal_entrada: 20     # velas para a máxima de rompimento
+  canal_saida: 10       # velas para a mínima de saída
+  ema_tendencia: 100    # média exponencial que filtra a tendência (só compra acima dela)
+  rsi_periodo: 14
+  rsi_maximo: 80        # não compra se o RSI estiver acima disso (muito esticado)
+  atr_periodo: 14
+  atr_stop: 3.0         # distância do stop em múltiplos do ATR (maior = stop mais folgado)
+
+alertas:
+  variacao_24h: 0.08          # avisa quando uma moeda sobe ou cai mais que isso em 24h (0.08 = 8%)
+  intervalo_repetir_horas: 12 # não repete o aviso da mesma moeda antes disso
+  hora_resumo_utc: 11         # hora do resumo diário da carteira (11 UTC = 8h em Brasília)
