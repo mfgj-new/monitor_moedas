@@ -16,6 +16,7 @@ from .dados import agrupar, baixar_velas, inicio_hora_atual
 from .estrategia import passo
 from .indicadores import calcular, velas_de_aquecimento
 
+CAMPOS_PATRIMONIO = ["tempo", "patrimonio", "caixa", "segurar"]
 CAMPOS_OPERACAO = ["quando", "moeda", "lado", "preco", "qtd", "valor", "stop", "motivo",
                    "resultado", "resultado_pct"]
 
@@ -33,6 +34,54 @@ def _carregar_estado(arq: Path, cfg: dict) -> dict:
             "alertas": {}, "ultimo_resumo": None,
             "criado_em": datetime.now(timezone.utc).isoformat(timespec="minutes"),
             "saldo_inicial": cfg["carteira"]["saldo_inicial"]}
+
+
+def _preco_em(df1: pd.DataFrame, quando: str) -> float | None:
+    """Fechamento da vela de 1h em que `quando` cai (None se essa hora não está nas velas baixadas)."""
+    t = pd.Timestamp(quando).floor("h")
+    return float(df1.loc[t, "fechamento"]) if t in df1.index else None
+
+
+def _iniciar_segurar(estado: dict, cfg: dict, df1s: dict[str, pd.DataFrame], precos: dict[str, float]) -> None:
+    """Carteira de comparação "só segurar": o saldo inicial dividido igualmente entre as moedas,
+    compradas no preço da hora em que a carteira começou (criado_em) e nunca vendidas."""
+    if estado.get("segurar"):
+        return
+    moedas = [m for m in cfg["moedas"] if m in df1s]
+    if not moedas:
+        return
+    parte = estado["saldo_inicial"] / len(moedas) * (1 - cfg["carteira"]["taxa"])
+    estado["segurar"] = {m: parte / (_preco_em(df1s[m], estado["criado_em"]) or precos[m]) for m in moedas}
+
+
+def _valor_segurar(estado: dict, precos: dict[str, float]) -> float | None:
+    seg = estado.get("segurar") or {}
+    if not seg or any(m not in precos for m in seg):
+        return None
+    return round(sum(q * precos[m] for m, q in seg.items()), 2)
+
+
+def _migrar_patrimonio(arq: Path, estado: dict, df1s: dict[str, pd.DataFrame]) -> None:
+    """patrimonio.csv antigo (sem a coluna "segurar"): acrescenta a coluna e preenche as linhas
+    antigas com os preços de cada hora, quando essas horas ainda estão nas velas baixadas."""
+    if not arq.exists():
+        return
+    with arq.open(newline="") as f:
+        linhas = list(csv.DictReader(f))
+    if linhas and "segurar" in linhas[0]:
+        return
+    for ln in linhas:
+        precos = {}
+        for m in estado.get("segurar", {}):
+            v = _preco_em(df1s[m], ln["tempo"]) if m in df1s else None
+            if v is not None:
+                precos[m] = v
+        val = _valor_segurar(estado, precos)
+        ln["segurar"] = "" if val is None else val
+    with arq.open("w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=CAMPOS_PATRIMONIO)
+        w.writeheader()
+        w.writerows(linhas)
 
 
 def _anexar_csv(arq: Path, campos: list[str], linhas: list[dict]) -> None:
@@ -59,6 +108,9 @@ def resumo(cart: Carteira, precos: dict[str, float], estado: dict, pasta: Path) 
     linhas = [f"📊 Carteira de mentira — {datetime.now(timezone.utc):%d/%m %H:%M} UTC",
               f"Patrimônio: {fmt_usd(total)} ({fmt_pct(total / inicial - 1)} desde {estado['criado_em'][:10]})",
               f"Caixa: {fmt_usd(cart.caixa)}"]
+    seg = _valor_segurar(estado, precos)
+    if seg is not None:
+        linhas.append(f"Só segurar as moedas: {fmt_usd(seg)} ({fmt_pct(seg / inicial - 1)})")
     for m, pos in cart.posicoes.items():
         atual = precos.get(m, pos.preco_entrada)
         linhas.append(f"• {m}: {fmt_usd(pos.qtd * atual)} ({fmt_pct(atual / pos.preco_entrada - 1)}), "
@@ -101,10 +153,10 @@ def rodar(cfg: dict, pasta: Path, forcar_resumo: bool = False) -> None:
     fim = inicio_hora_atual()
     horas_baixar = (velas_de_aquecimento(p) * 2) * horas + 25
 
-    velas, precos, mensagens = {}, {}, []
+    velas, precos, mensagens, df1s = {}, {}, [], {}
     var24, var7, alertadas = {}, {}, []
     for m in cfg["moedas"]:
-        df1 = baixar_velas(m, horas_baixar, fim)
+        df1 = df1s[m] = baixar_velas(m, horas_baixar, fim)
         precos[m] = float(df1["fechamento"].iloc[-1])
         var24[m], var7[m] = _variacoes(df1)
         velas[m] = calcular(agrupar(df1, horas, fim), p)
@@ -121,10 +173,17 @@ def rodar(cfg: dict, pasta: Path, forcar_resumo: bool = False) -> None:
     # moedas tiradas do config continuam sendo acompanhadas até a posição fechar
     for m in cart.posicoes:
         if m not in velas:
-            df1 = baixar_velas(m, horas_baixar, fim)
+            df1 = df1s[m] = baixar_velas(m, horas_baixar, fim)
             precos[m] = float(df1["fechamento"].iloc[-1])
             var24[m], var7[m] = _variacoes(df1)
             velas[m] = calcular(agrupar(df1, horas, fim), p)
+
+    # moedas da carteira "só segurar" que saíram do config: só o preço atual
+    for m in estado.get("segurar", {}):
+        if m not in precos:
+            df1s[m] = baixar_velas(m, 3, fim)
+            precos[m] = float(df1s[m]["fechamento"].iloc[-1])
+    _iniciar_segurar(estado, cfg, df1s, precos)
 
     tempos = sorted(set().union(*(df.index for df in velas.values())))
     ultima = pd.Timestamp(estado["ultima_vela"]) if estado["ultima_vela"] else None
@@ -148,9 +207,12 @@ def rodar(cfg: dict, pasta: Path, forcar_resumo: bool = False) -> None:
         mensagens.append("🔎 Contexto (Claude)\n" + contexto)
     if eventos:
         _anexar_csv(pasta / "operacoes.csv", CAMPOS_OPERACAO, eventos)
-    _anexar_csv(pasta / "patrimonio.csv", ["tempo", "patrimonio", "caixa"],
+    _migrar_patrimonio(pasta / "patrimonio.csv", estado, df1s)
+    seg = _valor_segurar(estado, precos)
+    _anexar_csv(pasta / "patrimonio.csv", CAMPOS_PATRIMONIO,
                 [{"tempo": agora.isoformat(timespec="minutes"),
-                  "patrimonio": round(cart.patrimonio(precos), 2), "caixa": round(cart.caixa, 2)}])
+                  "patrimonio": round(cart.patrimonio(precos), 2), "caixa": round(cart.caixa, 2),
+                  "segurar": "" if seg is None else seg}])
 
     estado["carteira"] = cart.para_dict()
     texto_resumo = resumo(cart, precos, estado, pasta)

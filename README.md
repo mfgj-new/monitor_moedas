@@ -103,7 +103,8 @@ No ramo **`paper`** do repositório, pasta `dados/`:
 
 - `RELATORIO.md`: carteira atual e últimas ordens, legível direto no GitHub
 - `operacoes.csv`: todas as compras e vendas, com motivo e resultado
-- `patrimonio.csv`: patrimônio a cada hora (para fazer gráfico depois)
+- `patrimonio.csv`: patrimônio a cada hora e, na coluna `segurar`, quanto valeria o mesmo dinheiro
+  dividido igualmente entre as moedas no dia em que a carteira começou e nunca vendido ("só segurar")
 - `estado.json`: estado interno (caixa, posições, stops)
 
 Para **zerar a carteira** e começar de novo, apague o ramo `paper`. Ele é recriado na
@@ -125,6 +126,7 @@ próxima rodada.
 | Ligar/desligar o agente de contexto, modelo, esforço, número de buscas | `config.yaml` → `contexto` |
 | O que o agente de contexto escreve (instruções) | `monitor/contexto.py` → `INSTRUCOES` |
 | Quando o agente é chamado e o que ele recebe | `monitor/ao_vivo.py` → bloco "agente de contexto" |
+| Carteira de comparação "só segurar" (moedas e divisão) | `monitor/ao_vivo.py` → `_iniciar_segurar()` (usa as `moedas` do config na criação; para refazer, apague `segurar` do `estado.json`) |
 | Frequência das rodadas | `.github/workflows/monitor.yml` → `cron` |
 
 Mudou a estratégia? Rode o backtest em **vários anos** (`--ate`) antes de confiar. Se só um
@@ -133,7 +135,7 @@ ano melhora, é sorte (overfitting).
 ## Próximos passos
 
 - [x] **Agente de contexto (Claude):** resumo das notícias junto de cada alerta.
-- [ ] Gráfico do patrimônio contra "só segurar" (página com `patrimonio.csv`).
+- [x] Gráfico do patrimônio contra "só segurar": no painel de moedas do portal pessoal.
 - [ ] Testar uma segunda estratégia em paralelo, com carteira separada, para comparar.
 - [ ] Só depois de 2 ou 3 meses de paper: pensar em dinheiro real, com chave **sem
       permissão de saque** e limite de perda diária.

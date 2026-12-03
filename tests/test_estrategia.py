@@ -62,3 +62,22 @@ def test_contexto_desligado_sem_chave(monkeypatch):
     from monitor.contexto import explicar
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     assert explicar({"BTC-USD": "caiu 9%"}, {"contexto": {"ativo": True}}) is None
+
+
+def test_so_segurar_divide_o_saldo_e_migra_o_csv(tmp_path):
+    from monitor.ao_vivo import _iniciar_segurar, _migrar_patrimonio, _valor_segurar
+    idx = pd.date_range("2026-12-02T18:00", periods=3, freq="h", tz="UTC")
+    df1s = {"A-USD": pd.DataFrame({"fechamento": [100.0, 110.0, 120.0]}, index=idx),
+            "B-USD": pd.DataFrame({"fechamento": [10.0, 10.0, 5.0]}, index=idx)}
+    estado = {"criado_em": "2026-12-02T18:38+00:00", "saldo_inicial": 1000}
+    cfg = {"moedas": ["A-USD", "B-USD"], "carteira": {"taxa": 0.0}}
+    _iniciar_segurar(estado, cfg, df1s, {"A-USD": 120.0, "B-USD": 5.0})
+    assert estado["segurar"] == {"A-USD": 5.0, "B-USD": 50.0}       # 500 em cada, no preço das 18h
+    assert _valor_segurar(estado, {"A-USD": 120.0, "B-USD": 5.0}) == 850.0
+    assert _valor_segurar(estado, {"A-USD": 120.0}) is None          # falta preço: não inventa valor
+    arq = tmp_path / "patrimonio.csv"
+    arq.write_text("tempo,patrimonio,caixa\n2026-12-02T18:38+00:00,1000,1000\n2026-12-02T19:05+00:00,1000,1000\n2026-12-01T00:00+00:00,1000,1000\n")
+    _migrar_patrimonio(arq, estado, df1s)
+    linhas = arq.read_text().splitlines()
+    assert linhas[0] == "tempo,patrimonio,caixa,segurar"
+    assert linhas[1].endswith(",1000.0") and linhas[2].endswith(",1050.0") and linhas[3].endswith(",")
