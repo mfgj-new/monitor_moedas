@@ -8,14 +8,14 @@
     "valor_minimo": 10,
     "posicoes": {}
   },
-  "ultima_vela": "2026-12-07T08:00:00+00:00",
+  "ultima_vela": "2026-12-07T16:00:00+00:00",
   "alertas": {
     "BTC-USD": "2026-12-06T20:14+00:00",
     "SOL-USD": "2026-12-06T20:14+00:00",
     "XRP-USD": "2026-12-05T02:22+00:00",
     "ETH-USD": "2026-12-06T20:14+00:00"
   },
-  "ultimo_resumo": "2026-12-06",
+  "ultimo_resumo": "2026-12-07",
   "criado_em": "2026-12-02T18:38+00:00",
   "saldo_inicial": 1000,
   "segurar": {
@@ -23,5 +23,20 @@
     "ETH-USD": 0.15018400923654207,
     "SOL-USD": 3.4716430358632193,
     "XRP-USD": 267.65619976422676
+  },
+  "paralelas": {
+    "rompimento_diario": {
+      "carteira": {
+        "caixa": 1000,
+        "taxa": 0.001,
+        "deslize": 0.0005,
+        "risco_por_operacao": 0.01,
+        "max_por_moeda": 0.25,
+        "valor_minimo": 10,
+        "posicoes": {}
+      },
+      "ultima_vela": "2026-12-06T00:00:00+00:00",
+      "criado_em": "2026-12-07T23:46+00:00"
+    }
   }
 }
