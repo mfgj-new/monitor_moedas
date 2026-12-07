@@ -37,6 +37,15 @@ def calcular(df: pd.DataFrame, p: dict) -> pd.DataFrame:
     return df
 
 
+def calcular_volta_media(df: pd.DataFrame, p: dict) -> pd.DataFrame:
+    """Colunas da estratégia "volta à média": tendência longa, RSI e ATR."""
+    df = df.copy()
+    df["ema_tendencia"] = ema(df["fechamento"], p["ema_tendencia"])
+    df["rsi"] = rsi(df["fechamento"], p["rsi_periodo"])
+    df["atr"] = atr(df, p["atr_periodo"])
+    return df
+
+
 def velas_de_aquecimento(p: dict) -> int:
     """Quantas velas descartar no começo até os indicadores estabilizarem."""
-    return max(p["ema_tendencia"], p["canal_entrada"], p["atr_periodo"] * 3) + 5
+    return max(p["ema_tendencia"], p.get("canal_entrada", 0), p["atr_periodo"] * 3) + 5

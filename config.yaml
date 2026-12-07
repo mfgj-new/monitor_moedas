@@ -34,6 +34,40 @@ estrategia:
   atr_periodo: 14
   atr_stop: 3.0         # distância do stop em múltiplos do ATR (maior = stop mais folgado)
 
+# Estratégias em paralelo: cada uma tem a própria carteira de mentira (mesmo saldo inicial e mesmas
+# regras de carteira de cima), as próprias ordens (dados/operacoes_<nome>.csv) e uma coluna no
+# patrimonio.csv. ativa: false desliga sem apagar a carteira guardada.
+# tipo: rompimento (as regras do bloco `estrategia`) ou volta_media (compra RSI baixo acima da média
+# longa, vende quando o RSI volta; no backtest de 2022-2026 ficou perto de zero ou negativa).
+paralelas:
+  rompimento_diario:
+    ativa: true
+    nome: rompimento diário        # como aparece no Telegram e no portal
+    tipo: rompimento
+    tempo_grafico_horas: 24        # velas de 1 dia: menos sinais, menos taxa, quedas menores
+    parametros:                    # mesmos significados do bloco `estrategia`, contados em dias
+      canal_entrada: 20
+      canal_saida: 10
+      ema_tendencia: 100
+      rsi_periodo: 14
+      rsi_maximo: 80
+      atr_periodo: 14
+      atr_stop: 3.0
+  # Exemplo de volta à média (desligada; para testar: python -m monitor backtest --estrategia volta_media_diaria)
+  volta_media_diaria:
+    ativa: false
+    nome: volta à média diária
+    tipo: volta_media
+    tempo_grafico_horas: 24
+    parametros:
+      ema_tendencia: 200   # só compra acima dessa média (tendência longa de alta)
+      rsi_periodo: 14
+      rsi_entrada: 35      # compra quando o RSI fica abaixo disso
+      rsi_saida: 55        # vende quando o RSI volta acima disso
+      atr_periodo: 14
+      atr_stop: 2.0        # stop fixo: entrada − atr_stop × ATR
+      max_velas: 10        # vende se não voltou em até tantas velas
+
 alertas:
   variacao_24h: 0.08          # avisa quando uma moeda sobe ou cai mais que isso em 24h (0.08 = 8%)
   intervalo_repetir_horas: 12 # não repete o aviso da mesma moeda antes disso

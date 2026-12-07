@@ -1,7 +1,7 @@
 """Uso:
   python -m monitor rodar              # uma rodada do paper trading (rodar de hora em hora)
   python -m monitor rodar --resumo     # idem, e manda o resumo da carteira agora
-  python -m monitor backtest --dias 365 [--ate 2025-06-01]
+  python -m monitor backtest --dias 365 [--ate 2025-06-01] [--estrategia rompimento_diario]
   python -m monitor testar-telegram
   python -m monitor contexto SOL-USD [ETH-USD ...]   # testa o agente de contexto
 """
@@ -26,6 +26,8 @@ def main() -> None:
     b.add_argument("--dias", type=int, default=365)
     b.add_argument("--ate", help="data final AAAA-MM-DD (padrão: agora)")
     b.add_argument("--saida", type=Path, default=RAIZ / "backtest")
+    b.add_argument("--estrategia", default="rompimento",
+                   help="rompimento (a principal) ou o nome de uma das `paralelas` do config.yaml")
     sub.add_parser("testar-telegram", help="manda uma mensagem de teste")
     c = sub.add_parser("contexto", help="pede ao Claude o contexto de notícias das moedas")
     c.add_argument("moedas", nargs="+")
@@ -37,7 +39,9 @@ def main() -> None:
         rodar(cfg, a.dados, forcar_resumo=a.resumo)
     elif a.cmd == "backtest":
         from .backtest import rodar_backtest
-        rodar_backtest(cfg, a.dias, a.ate, a.saida)
+        if a.estrategia in (cfg.get("paralelas") or {}):
+            cfg["paralelas"][a.estrategia]["ativa"] = True  # backtest vale mesmo para as desligadas
+        rodar_backtest(cfg, a.dias, a.ate, a.saida, a.estrategia)
     elif a.cmd == "testar-telegram":
         from .alertas import enviar, telegram_configurado
         if not telegram_configurado():

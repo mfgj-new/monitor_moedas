@@ -13,8 +13,8 @@ from .alertas import enviar, fmt_pct, fmt_usd
 from .carteira import Carteira
 from .contexto import explicar
 from .dados import agrupar, baixar_velas, inicio_hora_atual
-from .estrategia import passo
-from .indicadores import calcular, velas_de_aquecimento
+from .estrategia import estrategias
+from .indicadores import velas_de_aquecimento
 
 CAMPOS_PATRIMONIO = ["tempo", "patrimonio", "caixa", "segurar"]
 CAMPOS_OPERACAO = ["quando", "moeda", "lado", "preco", "qtd", "valor", "stop", "motivo",
@@ -61,25 +61,39 @@ def _valor_segurar(estado: dict, precos: dict[str, float]) -> float | None:
     return round(sum(q * precos[m] for m, q in seg.items()), 2)
 
 
-def _migrar_patrimonio(arq: Path, estado: dict, df1s: dict[str, pd.DataFrame]) -> None:
-    """patrimonio.csv antigo (sem a coluna "segurar"): acrescenta a coluna e preenche as linhas
-    antigas com os preços de cada hora, quando essas horas ainda estão nas velas baixadas."""
+def _campos_patrimonio(arq: Path, paralelas: list[str]) -> list[str]:
+    """Colunas do patrimonio.csv: as fixas, uma por estratégia paralela ligada e as que já existiam."""
+    antigos = []
+    if arq.exists():
+        with arq.open(newline="") as f:
+            antigos = next(csv.reader(f), [])
+    extras = [c for c in antigos if c not in CAMPOS_PATRIMONIO]
+    return CAMPOS_PATRIMONIO + extras + [k for k in paralelas if k not in extras]
+
+
+def _migrar_patrimonio(arq: Path, estado: dict, df1s: dict[str, pd.DataFrame], campos: list[str]) -> None:
+    """patrimonio.csv com colunas faltando: reescreve com as colunas novas. A coluna "segurar" das
+    linhas antigas é preenchida com os preços de cada hora, quando essas horas ainda estão nas velas
+    baixadas; as colunas de estratégias novas ficam vazias nas linhas de antes de elas existirem."""
     if not arq.exists():
         return
     with arq.open(newline="") as f:
         linhas = list(csv.DictReader(f))
-    if linhas and "segurar" in linhas[0]:
+    if not linhas or all(c in linhas[0] for c in campos):
         return
     for ln in linhas:
-        precos = {}
-        for m in estado.get("segurar", {}):
-            v = _preco_em(df1s[m], ln["tempo"]) if m in df1s else None
-            if v is not None:
-                precos[m] = v
-        val = _valor_segurar(estado, precos)
-        ln["segurar"] = "" if val is None else val
+        if "segurar" not in ln:
+            precos = {}
+            for m in estado.get("segurar", {}):
+                v = _preco_em(df1s[m], ln["tempo"]) if m in df1s else None
+                if v is not None:
+                    precos[m] = v
+            val = _valor_segurar(estado, precos)
+            ln["segurar"] = "" if val is None else val
+        for c in campos:
+            ln.setdefault(c, "")
     with arq.open("w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=CAMPOS_PATRIMONIO)
+        w = csv.DictWriter(f, fieldnames=campos)
         w.writeheader()
         w.writerows(linhas)
 
@@ -94,15 +108,34 @@ def _anexar_csv(arq: Path, campos: list[str], linhas: list[dict]) -> None:
 
 
 def _msg_evento(e: dict) -> str:
+    rotulo = f" [{e['estrategia']}]" if e.get("estrategia") else ""
     if e["lado"] == "compra":
-        return (f"🟢 COMPRA (paper) {e['moeda']} a {fmt_usd(e['preco'])}\n"
+        return (f"🟢 COMPRA (paper){rotulo} {e['moeda']} a {fmt_usd(e['preco'])}\n"
                 f"   valor {fmt_usd(e['valor'])}, stop {fmt_usd(e['stop'])}\n   motivo: {e['motivo']}")
     sinal = "✅" if e["resultado"] > 0 else "🔴"
-    return (f"{sinal} VENDA (paper) {e['moeda']} a {fmt_usd(e['preco'])}\n"
+    return (f"{sinal} VENDA (paper){rotulo} {e['moeda']} a {fmt_usd(e['preco'])}\n"
             f"   resultado {fmt_usd(e['resultado'])} ({fmt_pct(e['resultado_pct'])})\n   motivo: {e['motivo']}")
 
 
-def resumo(cart: Carteira, precos: dict[str, float], estado: dict, pasta: Path) -> str:
+def _linhas_carteira(cart: Carteira, precos: dict[str, float], arq_ops: Path) -> list[str]:
+    linhas = []
+    for m, pos in cart.posicoes.items():
+        atual = precos.get(m, pos.preco_entrada)
+        linhas.append(f"• {m}: {fmt_usd(pos.qtd * atual)} ({fmt_pct(atual / pos.preco_entrada - 1)}), "
+                      f"stop {fmt_usd(pos.stop)}")
+    if not cart.posicoes:
+        linhas.append("Sem posições abertas.")
+    if arq_ops.exists():
+        ops = pd.read_csv(arq_ops)
+        vendas = ops[ops["lado"] == "venda"]
+        if len(vendas):
+            linhas.append(f"Operações fechadas: {len(vendas)}, acerto {(vendas['resultado'] > 0).mean() * 100:.0f}%, "
+                          f"resultado {fmt_usd(vendas['resultado'].sum())}")
+    return linhas
+
+
+def resumo(cart: Carteira, precos: dict[str, float], estado: dict, pasta: Path,
+           paralelas: dict[str, tuple[str, Carteira]] | None = None) -> str:
     total = cart.patrimonio(precos)
     inicial = estado["saldo_inicial"]
     linhas = [f"📊 Carteira de mentira — {datetime.now(timezone.utc):%d/%m %H:%M} UTC",
@@ -111,19 +144,12 @@ def resumo(cart: Carteira, precos: dict[str, float], estado: dict, pasta: Path) 
     seg = _valor_segurar(estado, precos)
     if seg is not None:
         linhas.append(f"Só segurar as moedas: {fmt_usd(seg)} ({fmt_pct(seg / inicial - 1)})")
-    for m, pos in cart.posicoes.items():
-        atual = precos.get(m, pos.preco_entrada)
-        linhas.append(f"• {m}: {fmt_usd(pos.qtd * atual)} ({fmt_pct(atual / pos.preco_entrada - 1)}), "
-                      f"stop {fmt_usd(pos.stop)}")
-    if not cart.posicoes:
-        linhas.append("Sem posições abertas.")
-    arq = pasta / "operacoes.csv"
-    if arq.exists():
-        ops = pd.read_csv(arq)
-        vendas = ops[ops["lado"] == "venda"]
-        if len(vendas):
-            linhas.append(f"Operações fechadas: {len(vendas)}, acerto {(vendas['resultado'] > 0).mean() * 100:.0f}%, "
-                          f"resultado {fmt_usd(vendas['resultado'].sum())}")
+    linhas += _linhas_carteira(cart, precos, pasta / "operacoes.csv")
+    for chave, (nome, c) in (paralelas or {}).items():
+        tot = c.patrimonio(precos)
+        linhas += ["", f"Estratégia paralela — {nome}: {fmt_usd(tot)} ({fmt_pct(tot / inicial - 1)} desde "
+                       f"{estado['paralelas'][chave]['criado_em'][:10]})"]
+        linhas += _linhas_carteira(c, precos, pasta / f"operacoes_{chave}.csv")
     return "\n".join(linhas)
 
 
@@ -147,17 +173,46 @@ def hora_do_resumo(agora: datetime, hora_utc: int, ultimo: str | None) -> bool:
     return agora.hour >= hora_utc and ultimo != agora.date().isoformat()
 
 
+def _carteira_cfg(d: dict, cfg: dict) -> Carteira:
+    cart = Carteira.de_dict(d)
+    for k in ("taxa", "deslize", "risco_por_operacao", "max_por_moeda", "valor_minimo"):
+        setattr(cart, k, cfg["carteira"][k])  # mudanças no config.yaml valem já na próxima rodada
+    return cart
+
+
+def _processar(cart: Carteira, velas: dict[str, pd.DataFrame], ultima: str | None, e: dict) -> tuple[list[dict], str | None]:
+    """Roda a estratégia nas velas fechadas desde a última processada. Na primeira vez, só a mais nova."""
+    tempos = sorted(set().union(*(df.index for df in velas.values())))
+    ult = pd.Timestamp(ultima) if ultima else None
+    pendentes = tempos[-1:] if ult is None else [t for t in tempos if t > ult]
+    eventos = []
+    for t in pendentes:
+        eventos += e["passo"](cart, velas, t, e["p"], e["horas"])
+    return eventos, (tempos[-1].isoformat() if tempos else ultima)
+
+
 def rodar(cfg: dict, pasta: Path, forcar_resumo: bool = False) -> None:
     pasta.mkdir(parents=True, exist_ok=True)
     arq_estado = pasta / "estado.json"
     estado = _carregar_estado(arq_estado, cfg)
-    cart = Carteira.de_dict(estado["carteira"])
-    for k in ("taxa", "deslize", "risco_por_operacao", "max_por_moeda", "valor_minimo"):
-        setattr(cart, k, cfg["carteira"][k])  # mudanças no config.yaml valem já na próxima rodada
-    p, horas, al = cfg["estrategia"], cfg["tempo_grafico_horas"], cfg["alertas"]
+    cart = _carteira_cfg(estado["carteira"], cfg)
+    todas = estrategias(cfg)
+    principal = todas.pop("rompimento")
+    p, horas, al = principal["p"], principal["horas"], cfg["alertas"]
     agora = datetime.now(timezone.utc)
+    agora_txt = agora.isoformat(timespec="minutes")
     fim = inicio_hora_atual()
-    horas_baixar = (velas_de_aquecimento(p) * 2) * horas + 25
+    horas_baixar = max(velas_de_aquecimento(e["p"]) * 2 * e["horas"]
+                       for e in [principal, *todas.values()]) + 25
+
+    # carteiras das estratégias paralelas (criadas na primeira rodada em que aparecem ligadas)
+    paralelas = estado.setdefault("paralelas", {})
+    carts = {}
+    for k in todas:
+        if k not in paralelas:
+            paralelas[k] = {"carteira": Carteira.nova(cfg["carteira"]).para_dict(), "ultima_vela": None,
+                            "criado_em": agora_txt}
+        carts[k] = _carteira_cfg(paralelas[k]["carteira"], cfg)
 
     velas, precos, mensagens, df1s = {}, {}, [], {}
     var24, var7, alertadas = {}, {}, []
@@ -165,7 +220,6 @@ def rodar(cfg: dict, pasta: Path, forcar_resumo: bool = False) -> None:
         df1 = df1s[m] = baixar_velas(m, horas_baixar, fim)
         precos[m] = float(df1["fechamento"].iloc[-1])
         var24[m], var7[m] = _variacoes(df1)
-        velas[m] = calcular(agrupar(df1, horas, fim), p)
         # alerta de variação forte em 24h
         var = var24[m]
         ultimo = estado["alertas"].get(m)
@@ -176,13 +230,13 @@ def rodar(cfg: dict, pasta: Path, forcar_resumo: bool = False) -> None:
             estado["alertas"][m] = agora.isoformat(timespec="minutes")
             alertadas.append(m)
 
-    # moedas tiradas do config continuam sendo acompanhadas até a posição fechar
-    for m in cart.posicoes:
-        if m not in velas:
-            df1 = df1s[m] = baixar_velas(m, horas_baixar, fim)
-            precos[m] = float(df1["fechamento"].iloc[-1])
-            var24[m], var7[m] = _variacoes(df1)
-            velas[m] = calcular(agrupar(df1, horas, fim), p)
+    # moedas tiradas do config continuam sendo acompanhadas até as posições fecharem
+    for c in [cart, *carts.values()]:
+        for m in c.posicoes:
+            if m not in df1s:
+                df1 = df1s[m] = baixar_velas(m, horas_baixar, fim)
+                precos[m] = float(df1["fechamento"].iloc[-1])
+                var24[m], var7[m] = _variacoes(df1)
 
     # moedas da carteira "só segurar" que saíram do config: só o preço atual
     for m in estado.get("segurar", {}):
@@ -191,21 +245,28 @@ def rodar(cfg: dict, pasta: Path, forcar_resumo: bool = False) -> None:
             precos[m] = float(df1s[m]["fechamento"].iloc[-1])
     _iniciar_segurar(estado, cfg, df1s, precos)
 
-    tempos = sorted(set().union(*(df.index for df in velas.values())))
-    ultima = pd.Timestamp(estado["ultima_vela"]) if estado["ultima_vela"] else None
-    pendentes = tempos[-1:] if ultima is None else [t for t in tempos if t > ultima]
-    eventos = []
-    for t in pendentes:
-        eventos += passo(cart, velas, t, p, horas)
-    if tempos:
-        estado["ultima_vela"] = tempos[-1].isoformat()
+    def velas_de(c: Carteira, e: dict) -> dict[str, pd.DataFrame]:
+        ms = dict.fromkeys(list(cfg["moedas"]) + list(c.posicoes))
+        return {m: e["calcular"](agrupar(df1s[m], e["horas"], fim), e["p"]) for m in ms if m in df1s}
+
+    eventos, estado["ultima_vela"] = _processar(cart, velas_de(cart, principal), estado["ultima_vela"], principal)
+    eventos_par = {}
+    for k, e in todas.items():
+        evs, paralelas[k]["ultima_vela"] = _processar(carts[k], velas_de(carts[k], e), paralelas[k]["ultima_vela"], e)
+        for ev in evs:
+            ev["estrategia"] = e["nome"]
+        eventos_par[k] = evs
 
     mensagens += [_msg_evento(e) for e in eventos]
+    for evs in eventos_par.values():
+        mensagens += [_msg_evento(e) for e in evs]
 
     # agente de contexto: o Claude pesquisa as notícias das moedas que tiveram novidade
+    todos_eventos = eventos + [ev for evs in eventos_par.values() for ev in evs]
     situacoes = {}
-    for m in dict.fromkeys(alertadas + [e["moeda"] for e in eventos]):
-        acoes = [f"a estratégia fez {e['lado']} ({e['motivo']})" for e in eventos if e["moeda"] == m]
+    for m in dict.fromkeys(alertadas + [e["moeda"] for e in todos_eventos]):
+        acoes = [f"a estratégia {e.get('estrategia', principal['nome'])} fez {e['lado']} ({e['motivo']})"
+                 for e in todos_eventos if e["moeda"] == m]
         situacoes[m] = (f"preço {fmt_usd(precos[m])}, 24h {fmt_pct(var24[m])}, 7 dias {fmt_pct(var7[m])}"
                         + ("; " + "; ".join(acoes) if acoes else ""))
     contexto = explicar(situacoes, cfg)
@@ -213,15 +274,24 @@ def rodar(cfg: dict, pasta: Path, forcar_resumo: bool = False) -> None:
         mensagens.append("🔎 Contexto (Claude)\n" + contexto)
     if eventos:
         _anexar_csv(pasta / "operacoes.csv", CAMPOS_OPERACAO, eventos)
-    _migrar_patrimonio(pasta / "patrimonio.csv", estado, df1s)
+    for k, evs in eventos_par.items():
+        if evs:
+            _anexar_csv(pasta / f"operacoes_{k}.csv", CAMPOS_OPERACAO + ["estrategia"], evs)
+
+    arq_pat = pasta / "patrimonio.csv"
+    campos = _campos_patrimonio(arq_pat, list(todas))
+    _migrar_patrimonio(arq_pat, estado, df1s, campos)
     seg = _valor_segurar(estado, precos)
-    _anexar_csv(pasta / "patrimonio.csv", CAMPOS_PATRIMONIO,
-                [{"tempo": agora.isoformat(timespec="minutes"),
-                  "patrimonio": round(cart.patrimonio(precos), 2), "caixa": round(cart.caixa, 2),
-                  "segurar": "" if seg is None else seg}])
+    linha = {"tempo": agora_txt, "patrimonio": round(cart.patrimonio(precos), 2), "caixa": round(cart.caixa, 2),
+             "segurar": "" if seg is None else seg}
+    for k, c in carts.items():
+        linha[k] = round(c.patrimonio(precos), 2)
+    _anexar_csv(arq_pat, campos, [linha])
 
     estado["carteira"] = cart.para_dict()
-    texto_resumo = resumo(cart, precos, estado, pasta)
+    for k, c in carts.items():
+        paralelas[k]["carteira"] = c.para_dict()
+    texto_resumo = resumo(cart, precos, estado, pasta, {k: (todas[k]["nome"], c) for k, c in carts.items()})
     hoje = agora.date().isoformat()
     if forcar_resumo or hora_do_resumo(agora, al["hora_resumo_utc"], estado["ultimo_resumo"]):
         mensagens.append(texto_resumo)
@@ -233,4 +303,4 @@ def rodar(cfg: dict, pasta: Path, forcar_resumo: bool = False) -> None:
     if mensagens:
         enviar("\n\n".join(mensagens))
     else:
-        print(f"Nada novo. Velas processadas: {len(pendentes)}.\n{texto_resumo}")
+        print(f"Nada novo.\n{texto_resumo}")

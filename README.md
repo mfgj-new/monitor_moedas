@@ -40,6 +40,24 @@ O backtest (`monitor/backtest.py`) usa exatamente as mesmas funções do modo ao
 | 01/12/2025 | +7,7% | −16,5% | −13,9% | −49,5% |
 | 02/12/2026 | −17,4% | −19,1% | −45,6% | −52,2% |
 
+### Estratégia em paralelo: rompimento diário
+
+A mesma regra de rompimento roda também em **velas de 1 dia**, com carteira própria de US$ 1.000
+de mentira (bloco `paralelas` do `config.yaml`), para comparar ao vivo com a de 4h. No histórico:
+
+| Período (365 dias até) | Rompimento diário | Pior queda | Operações |
+|---|---|---|---|
+| 01/12/2023 | +6,3% | −6,9% | 17 |
+| 01/12/2024 | +28,7% | −10,8% | 25 |
+| 01/12/2025 | −2,9% | −6,7% | 21 |
+| 02/12/2026 | −3,2% | −5,1% | 13 |
+
+Ganha menos que a de 4h nos anos bons, mas a pior queda fica perto da metade, e ela quase não
+depende de o GitHub rodar toda hora. Também testei **volta à média** (comprar RSI baixo acima da
+média longa e vender quando o RSI volta) em 16 versões: em velas de 4h perdeu todos os anos
+(−3% a −25%, a taxa come o ganho das muitas operações pequenas) e em velas diárias ficou entre
+−2% e +3,5%. Ela continua no código (`tipo: volta_media`), desligada, para quem quiser testar.
+
 Leitura honesta: nos anos de alta forte, perde feio para "só segurar". A vantagem é que a
 queda máxima fica perto de 20%, contra cerca de 50%. O acerto fica em torno de 30%: ganha
 pouco nas operações certas grandes e perde pouco nas muitas erradas. Isso **não é** uma
@@ -51,6 +69,7 @@ máquina de dinheiro. É uma base para medir ideias novas no paper trading.
 pip install -r requirements.txt
 python -m monitor backtest --dias 365              # testa no último ano
 python -m monitor backtest --dias 365 --ate 2024-12-01
+python -m monitor backtest --dias 365 --estrategia rompimento_diario   # uma das `paralelas`
 python -m monitor rodar --resumo                   # uma rodada do paper trading (estado em dados/)
 python -m pytest                                    # testes (sem internet)
 ```
@@ -103,8 +122,10 @@ No ramo **`paper`** do repositório, pasta `dados/`:
 
 - `RELATORIO.md`: carteira atual e últimas ordens, legível direto no GitHub
 - `operacoes.csv`: todas as compras e vendas, com motivo e resultado
+- `operacoes_<nome>.csv`: as ordens de cada estratégia paralela (ex.: `operacoes_rompimento_diario.csv`)
 - `patrimonio.csv`: patrimônio a cada hora e, na coluna `segurar`, quanto valeria o mesmo dinheiro
-  dividido igualmente entre as moedas no dia em que a carteira começou e nunca vendido ("só segurar")
+  dividido igualmente entre as moedas no dia em que a carteira começou e nunca vendido ("só segurar"),
+  e uma coluna por estratégia paralela (vazia nas linhas de antes de ela existir)
 - `estado.json`: estado interno (caixa, posições, stops)
 
 Para **zerar a carteira** e começar de novo, apague o ramo `paper`. Ele é recriado na
@@ -127,7 +148,11 @@ próxima rodada.
 | O que o agente de contexto escreve (instruções) | `monitor/contexto.py` → `INSTRUCOES` |
 | Quando o agente é chamado e o que ele recebe | `monitor/ao_vivo.py` → bloco "agente de contexto" |
 | Carteira de comparação "só segurar" (moedas e divisão) | `monitor/ao_vivo.py` → `_iniciar_segurar()` (usa as `moedas` do config na criação; para refazer, apague `segurar` do `estado.json`) |
-| Frequência das rodadas | `.github/workflows/monitor.yml` → `cron` |
+| Estratégias em paralelo (ligar, desligar, tempo gráfico, parâmetros, nome) | `config.yaml` → `paralelas` (cada uma com carteira própria; desligar com posição aberta congela a carteira dela) |
+| Regras da volta à média | `monitor/estrategia.py` → `passo_volta_media()` |
+| Tipos de estratégia disponíveis para as paralelas | `monitor/estrategia.py` → `estrategias()` |
+| Frequência das rodadas | `.github/workflows/monitor.yml` → `cron` (o GitHub tem rodado só 3 ou 4 vezes por dia; as velas perdidas são processadas na rodada seguinte) |
+| Hora do resumo diário | `config.yaml` → `alertas.hora_resumo_utc` (sai na primeira rodada a partir dessa hora) |
 
 Mudou a estratégia? Rode o backtest em **vários anos** (`--ate`) antes de confiar. Se só um
 ano melhora, é sorte (overfitting).
@@ -136,6 +161,8 @@ ano melhora, é sorte (overfitting).
 
 - [x] **Agente de contexto (Claude):** resumo das notícias junto de cada alerta.
 - [x] Gráfico do patrimônio contra "só segurar": no painel de moedas do portal pessoal.
-- [ ] Testar uma segunda estratégia em paralelo, com carteira separada, para comparar.
+- [x] Segunda estratégia em paralelo, com carteira separada: rompimento diário (volta à média
+      testada e descartada no backtest).
+- [ ] Depois de 1 ou 2 meses: comparar as duas carteiras ao vivo e decidir qual fica.
 - [ ] Só depois de 2 ou 3 meses de paper: pensar em dinheiro real, com chave **sem
       permissão de saque** e limite de perda diária.

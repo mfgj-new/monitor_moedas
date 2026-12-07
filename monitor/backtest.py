@@ -9,20 +9,34 @@ import pandas as pd
 from .alertas import fmt_pct, fmt_usd
 from .carteira import Carteira
 from .dados import agrupar, baixar_velas, inicio_hora_atual
-from .estrategia import passo
-from .indicadores import calcular, velas_de_aquecimento
+from .estrategia import estrategias
+from .indicadores import velas_de_aquecimento
 
 
-def rodar_backtest(cfg: dict, dias: int, ate: str | None = None, saida: Path | None = None) -> dict:
-    p, horas = cfg["estrategia"], cfg["tempo_grafico_horas"]
+_cache_1h: dict = {}
+
+
+def _velas_1h(m: str, horas: int, fim) -> pd.DataFrame:
+    """Baixa as velas de 1h uma vez só por moeda e período (para comparar estratégias sem baixar de novo)."""
+    k = (m, horas, fim)
+    if k not in _cache_1h:
+        _cache_1h[k] = baixar_velas(m, horas, fim)
+    return _cache_1h[k]
+
+
+def rodar_backtest(cfg: dict, dias: int, ate: str | None = None, saida: Path | None = None,
+                   estrategia: str = "rompimento", silencioso: bool = False) -> dict:
+    e = estrategias(cfg)[estrategia]
+    p, calcular, passo, nome, horas = e["p"], e["calcular"], e["passo"], e["nome"], e["horas"]
+    log = (lambda *a, **k: None) if silencioso else print
     fim = (datetime.fromisoformat(ate).replace(tzinfo=timezone.utc) if ate else inicio_hora_atual())
-    aquec = velas_de_aquecimento(p)
+    aquec = max(velas_de_aquecimento(p), 210)  # folga igual para todas (o download é reaproveitado)
     horas_baixar = dias * 24 + aquec * horas
 
     velas = {}
     for m in cfg["moedas"]:
-        print(f"baixando {m} ({horas_baixar} velas de 1h)...")
-        velas[m] = calcular(agrupar(baixar_velas(m, horas_baixar, fim), horas, fim), p)
+        log(f"baixando {m} ({horas_baixar} velas de 1h)...")
+        velas[m] = calcular(agrupar(_velas_1h(m, horas_baixar, fim), horas, fim), p)
 
     inicio_teste = pd.Timestamp(fim) - pd.Timedelta(days=dias)
     tempos = sorted(set().union(*(df.index for df in velas.values())))
@@ -61,7 +75,10 @@ def rodar_backtest(cfg: dict, dias: int, ate: str | None = None, saida: Path | N
         "segurar_final": segurar, "segurar_retorno": segurar / inicial - 1, "segurar_queda": queda_segurar,
         "em_aberto": list(cart.posicoes),
     }
+    if silencioso:
+        return r
     print()
+    print(f"Estratégia: {nome}")
     print(f"Período: {r['periodo']} ({dias} dias, velas de {horas}h) — moedas: {', '.join(velas)}")
     print(f"Estratégia : {fmt_usd(inicial)} -> {fmt_usd(final)} ({fmt_pct(r['retorno'])}), "
           f"pior queda {fmt_pct(queda_max)}")

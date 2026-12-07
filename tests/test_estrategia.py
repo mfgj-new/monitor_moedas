@@ -77,7 +77,7 @@ def test_so_segurar_divide_o_saldo_e_migra_o_csv(tmp_path):
     assert _valor_segurar(estado, {"A-USD": 120.0}) is None          # falta preço: não inventa valor
     arq = tmp_path / "patrimonio.csv"
     arq.write_text("tempo,patrimonio,caixa\n2026-12-02T18:38+00:00,1000,1000\n2026-12-02T19:05+00:00,1000,1000\n2026-12-01T00:00+00:00,1000,1000\n")
-    _migrar_patrimonio(arq, estado, df1s)
+    _migrar_patrimonio(arq, estado, df1s, ["tempo", "patrimonio", "caixa", "segurar"])
     linhas = arq.read_text().splitlines()
     assert linhas[0] == "tempo,patrimonio,caixa,segurar"
     assert linhas[1].endswith(",1000.0") and linhas[2].endswith(",1050.0") and linhas[3].endswith(",")
@@ -90,3 +90,34 @@ def test_resumo_sai_na_primeira_rodada_depois_da_hora():
     assert not hora_do_resumo(d(10), 11, "2026-12-06")   # antes da hora
     assert hora_do_resumo(d(12), 11, "2026-12-06")       # rodada atrasada ainda manda
     assert not hora_do_resumo(d(20), 11, "2026-12-07")   # já mandou hoje
+
+
+def test_rodada_com_estrategia_paralela(tmp_path, monkeypatch):
+    """Rodada inteira sem internet: a estratégia paralela ganha carteira própria e coluna no CSV,
+    e um patrimonio.csv antigo ganha a coluna nova vazia nas linhas de antes."""
+    import monitor.ao_vivo as av
+    fim = pd.Timestamp("2026-12-07T13:00", tz="UTC")
+
+    def falsas(m, horas, fim_=None):
+        idx = pd.date_range(end=fim - pd.Timedelta(hours=1), periods=horas, freq="h", tz="UTC")
+        f = pd.Series(100.0 + (idx - idx[0]) / pd.Timedelta(hours=1) * 0.01, index=idx)
+        return pd.DataFrame({"abertura": f, "maxima": f + 0.5, "minima": f - 0.5, "fechamento": f, "volume": 1.0})
+
+    enviadas = []
+    monkeypatch.setattr(av, "baixar_velas", falsas)
+    monkeypatch.setattr(av, "inicio_hora_atual", lambda: fim.to_pydatetime())
+    monkeypatch.setattr(av, "enviar", enviadas.append)
+    monkeypatch.setattr(av, "explicar", lambda s, c: "")
+    cfg = {"moedas": ["A-USD"], "tempo_grafico_horas": 4, "estrategia": P,
+           "carteira": {**CFG}, "alertas": {"variacao_24h": 0.5, "intervalo_repetir_horas": 12, "hora_resumo_utc": 11},
+           "paralelas": {"diaria": {"ativa": True, "nome": "diária", "tipo": "rompimento",
+                                    "tempo_grafico_horas": 24, "parametros": P}}}
+    (tmp_path / "patrimonio.csv").write_text("tempo,patrimonio,caixa,segurar\n2026-12-06T20:14+00:00,1000,1000,990\n")
+    av.rodar(cfg, tmp_path)
+    import json
+    estado = json.loads((tmp_path / "estado.json").read_text())
+    assert estado["paralelas"]["diaria"]["ultima_vela"]                    # processou a vela diária
+    linhas = (tmp_path / "patrimonio.csv").read_text().splitlines()
+    assert linhas[0] == "tempo,patrimonio,caixa,segurar,diaria"
+    assert linhas[1].endswith(",990,") and linhas[2].split(",")[-1] != ""
+    assert "Estratégia paralela — diária" in enviadas[0]                   # resumo das 11h (atrasado)
