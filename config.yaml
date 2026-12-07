@@ -37,7 +37,7 @@ estrategia:
 alertas:
   variacao_24h: 0.08          # avisa quando uma moeda sobe ou cai mais que isso em 24h (0.08 = 8%)
   intervalo_repetir_horas: 12 # não repete o aviso da mesma moeda antes disso
-  hora_resumo_utc: 11         # hora do resumo diário da carteira (11 UTC = 8h em Brasília)
+  hora_resumo_utc: 11         # resumo diário: sai na primeira rodada a partir dessa hora (11 UTC = 8h em Brasília)
 
 # Agente de contexto: quando sai compra, venda ou alerta, o Claude pesquisa as notícias na web
 # e manda um resumo do motivo provável junto. Precisa do segredo ANTHROPIC_API_KEY no GitHub;

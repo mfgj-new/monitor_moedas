@@ -141,6 +141,12 @@ def _escrever_relatorio(pasta: Path, texto: str) -> None:
     (pasta / "RELATORIO.md").write_text("\n".join(md) + "\n")
 
 
+def hora_do_resumo(agora: datetime, hora_utc: int, ultimo: str | None) -> bool:
+    """Manda o resumo na primeira rodada a partir de `hora_utc` em cada dia. O GitHub nem sempre roda
+    toda hora (às vezes só 3 ou 4 vezes por dia), então esperar a hora exata fazia o resumo sumir."""
+    return agora.hour >= hora_utc and ultimo != agora.date().isoformat()
+
+
 def rodar(cfg: dict, pasta: Path, forcar_resumo: bool = False) -> None:
     pasta.mkdir(parents=True, exist_ok=True)
     arq_estado = pasta / "estado.json"
@@ -217,7 +223,7 @@ def rodar(cfg: dict, pasta: Path, forcar_resumo: bool = False) -> None:
     estado["carteira"] = cart.para_dict()
     texto_resumo = resumo(cart, precos, estado, pasta)
     hoje = agora.date().isoformat()
-    if forcar_resumo or (agora.hour == al["hora_resumo_utc"] and estado["ultimo_resumo"] != hoje):
+    if forcar_resumo or hora_do_resumo(agora, al["hora_resumo_utc"], estado["ultimo_resumo"]):
         mensagens.append(texto_resumo)
         estado["ultimo_resumo"] = hoje
 

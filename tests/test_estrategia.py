@@ -81,3 +81,12 @@ def test_so_segurar_divide_o_saldo_e_migra_o_csv(tmp_path):
     linhas = arq.read_text().splitlines()
     assert linhas[0] == "tempo,patrimonio,caixa,segurar"
     assert linhas[1].endswith(",1000.0") and linhas[2].endswith(",1050.0") and linhas[3].endswith(",")
+
+
+def test_resumo_sai_na_primeira_rodada_depois_da_hora():
+    from datetime import datetime, timezone
+    from monitor.ao_vivo import hora_do_resumo
+    d = lambda h: datetime(2026, 12, 7, h, 59, tzinfo=timezone.utc)
+    assert not hora_do_resumo(d(10), 11, "2026-12-06")   # antes da hora
+    assert hora_do_resumo(d(12), 11, "2026-12-06")       # rodada atrasada ainda manda
+    assert not hora_do_resumo(d(20), 11, "2026-12-07")   # já mandou hoje
