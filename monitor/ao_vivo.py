@@ -212,6 +212,7 @@ def rodar(cfg: dict, pasta: Path, forcar_resumo: bool = False) -> None:
         if k not in paralelas:
             paralelas[k] = {"carteira": Carteira.nova(cfg["carteira"]).para_dict(), "ultima_vela": None,
                             "criado_em": agora_txt}
+        paralelas[k]["nome"] = todas[k]["nome"]  # o painel do portal lê o nome daqui
         carts[k] = _carteira_cfg(paralelas[k]["carteira"], cfg)
 
     velas, precos, mensagens, df1s = {}, {}, [], {}
