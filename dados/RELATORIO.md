@@ -1,12 +1,12 @@
 # Relatório do paper trading
 
 ```
-📊 Carteira de mentira — 19/12 22:54 UTC
-Patrimônio: $1.003,94 (+0,4% desde 2026-12-02)
+📊 Carteira de mentira — 20/12 01:45 UTC
+Patrimônio: $1.003,55 (+0,4% desde 2026-12-02)
 Caixa: $736,97
-Só segurar as moedas: $855,26 (-14,5%)
-• ETH-USD: $127,71 (+3,0%), stop $1.450,73
-• SOL-USD: $139,26 (+0,4%), stop $56,27
+Só segurar as moedas: $852,78 (-14,7%)
+• ETH-USD: $127,85 (+3,1%), stop $1.451,49
+• SOL-USD: $138,73 (-0,0%), stop $56,41
 
 Estratégia paralela — rompimento diário: $1.000,00 (+0,0% desde 2026-12-07)
 Sem posições abertas.
