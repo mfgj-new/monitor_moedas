@@ -1,10 +1,10 @@
 # Relatório do paper trading
 
 ```
-📊 Carteira de mentira — 21/12 12:49 UTC
+📊 Carteira de mentira — 21/12 21:37 UTC
 Patrimônio: $993,04 (-0,7% desde 2026-12-02)
 Caixa: $993,04
-Só segurar as moedas: $818,42 (-18,2%)
+Só segurar as moedas: $806,34 (-19,4%)
 Sem posições abertas.
 Operações fechadas: 2, acerto 0%, resultado -$6,96
 
