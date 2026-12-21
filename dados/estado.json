@@ -1,19 +1,12 @@
 {
   "carteira": {
-    "caixa": 736.9687181909163,
+    "caixa": 859.8099960252919,
     "taxa": 0.001,
     "deslize": 0.0005,
     "risco_por_operacao": 0.01,
     "max_por_moeda": 0.25,
     "valor_minimo": 10,
     "posicoes": {
-      "ETH-USD": {
-        "qtd": 0.08182352096965778,
-        "preco_entrada": 1515.63744,
-        "stop": 1451.488838720028,
-        "entrada_em": "2026-12-19 00:00 UTC",
-        "custo": 124.13880664609266
-      },
       "SOL-USD": {
         "qtd": 2.3060255944782764,
         "preco_entrada": 60.170069999999996,
@@ -23,7 +16,7 @@
       }
     }
   },
-  "ultima_vela": "2026-12-20T16:00:00+00:00",
+  "ultima_vela": "2026-12-21T00:00:00+00:00",
   "alertas": {
     "BTC-USD": "2026-12-17T18:16+00:00",
     "SOL-USD": "2026-12-19T10:34+00:00",
@@ -50,7 +43,7 @@
         "valor_minimo": 10,
         "posicoes": {}
       },
-      "ultima_vela": "2026-12-19T00:00:00+00:00",
+      "ultima_vela": "2026-12-20T00:00:00+00:00",
       "criado_em": "2026-12-07T23:46+00:00",
       "nome": "rompimento diário"
     }
