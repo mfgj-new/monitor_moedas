@@ -1,0 +1,46 @@
+{
+ "inicio": "2026-12-22T20:00:00Z",
+ "fim": "2026-12-29T20:00:00Z",
+ "terminou": false,
+ "atualizado": "2026-12-22T19:57:47Z",
+ "amostras": 0,
+ "valor_usd": 1000.0,
+ "limiar_lucro": 0.001,
+ "espera_min": 10.0,
+ "taxa_taker": {
+  "coinbase": 0.009,
+  "kraken": 0.008,
+  "bitstamp": 0.004,
+  "gemini": 0.012
+ },
+ "corretoras": [
+  "bitstamp",
+  "coinbase",
+  "gemini",
+  "kraken"
+ ],
+ "lucro_semana_saldo": 0,
+ "lucro_semana_transfer": 0,
+ "veredito": "Ainda sem amostras.",
+ "taxa_empate_p95": 0,
+ "moedas": [
+  {
+   "moeda": "BTC-USD",
+   "amostras": 0
+  },
+  {
+   "moeda": "ETH-USD",
+   "amostras": 0
+  },
+  {
+   "moeda": "SOL-USD",
+   "amostras": 0
+  },
+  {
+   "moeda": "XRP-USD",
+   "amostras": 0
+  }
+ ],
+ "dias": [],
+ "falhas": {}
+}
