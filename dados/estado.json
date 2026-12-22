@@ -8,14 +8,14 @@
     "valor_minimo": 10,
     "posicoes": {}
   },
-  "ultima_vela": "2026-12-21T20:00:00+00:00",
+  "ultima_vela": "2026-12-22T04:00:00+00:00",
   "alertas": {
     "BTC-USD": "2026-12-17T18:16+00:00",
     "SOL-USD": "2026-12-19T10:34+00:00",
     "XRP-USD": "2026-12-17T18:16+00:00",
     "ETH-USD": "2026-12-19T04:44+00:00"
   },
-  "ultimo_resumo": "2026-12-21",
+  "ultimo_resumo": "2026-12-22",
   "criado_em": "2026-12-02T18:38+00:00",
   "saldo_inicial": 1000,
   "segurar": {
