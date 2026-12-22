@@ -81,3 +81,37 @@ contexto:
   modelo: claude-opus-5-5   # mais barato: claude-sonnet-5-5 (ou claude-haiku-5-5, mais simples)
   esforco: medium           # low | medium | high — quanto o modelo pensa (mais = mais caro)
   max_buscas: 5             # pesquisas na web por rodada (cada uma custa ~US$ 0,01)
+
+# Teste de arbitragem entre corretoras (python -m monitor arbitragem; workflow arbitragem.yml).
+# Só lê os livros de ofertas públicos. A cada `intervalo_seg`, para cada moeda, simula comprar
+# `valor_usd` na corretora mais barata e vender na mais cara, com as taxas abaixo, e anota a melhor.
+# O resultado (dados/arbitragem_resumo.json, no ramo `arbitragem`) aparece no portal.
+arbitragem:
+  ativo: true
+  inicio: "2026-12-22T20:00:00Z"   # começo do teste (UTC, 17h em Brasília); para refazer, troque a data
+  dias: 7                          # duração do teste
+  duracao_min: 25                  # cada rodada do GitHub Actions coleta por tantos minutos (roda a cada 30)
+  intervalo_seg: 60                # uma amostra por minuto
+  valor_usd: 1000                  # tamanho da operação simulada, em dólares
+  limiar_lucro: 0.001              # só "opera" se o lucro líquido passar disso (0.001 = 0,1%)
+  espera_min: 10                   # no máximo uma operação por moeda a cada tantos minutos
+  # Taxa de quem executa na hora (taker) no nível de entrada, em fração (0.009 = 0,9%).
+  # Valores de dez/2026 tirados de comparativos; confira na página de taxas de cada corretora.
+  taxa_taker:
+    coinbase: 0.009    # Coinbase Advanced
+    kraken: 0.008      # Kraken Pro
+    bitstamp: 0.004
+    gemini: 0.012      # Gemini ActiveTrader
+  # Taxa de saque da moeda (em unidades da moeda), cobrada pela corretora de onde a moeda sai.
+  # Aproximada: varia com a rede. Só pesa no modo "transferindo".
+  taxa_saque:
+    BTC-USD: {coinbase: 0.0001, kraken: 0.0002, bitstamp: 0.0005, gemini: 0}
+    ETH-USD: {coinbase: 0.001, kraken: 0.002, bitstamp: 0.003, gemini: 0}
+    SOL-USD: {coinbase: 0.001, kraken: 0.01, bitstamp: 0.01, gemini: 0}
+    XRP-USD: {coinbase: 0.01, kraken: 0.2, bitstamp: 0.1, gemini: 0}
+  # Nome do par em cada corretora.
+  moedas:
+    BTC-USD: {coinbase: BTC-USD, kraken: XBTUSD, bitstamp: btcusd, gemini: btcusd}
+    ETH-USD: {coinbase: ETH-USD, kraken: ETHUSD, bitstamp: ethusd, gemini: ethusd}
+    SOL-USD: {coinbase: SOL-USD, kraken: SOLUSD, bitstamp: solusd, gemini: solusd}
+    XRP-USD: {coinbase: XRP-USD, kraken: XRPUSD, bitstamp: xrpusd, gemini: xrpusd}

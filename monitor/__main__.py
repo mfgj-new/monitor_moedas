@@ -4,6 +4,7 @@
   python -m monitor backtest --dias 365 [--ate 2025-06-01] [--estrategia rompimento_diario]
   python -m monitor testar-telegram
   python -m monitor contexto SOL-USD [ETH-USD ...]   # testa o agente de contexto
+  python -m monitor arbitragem --dados arbitragem/dados [--resumo-so]   # teste de arbitragem entre corretoras
 """
 from __future__ import annotations
 
@@ -31,10 +32,16 @@ def main() -> None:
     sub.add_parser("testar-telegram", help="manda uma mensagem de teste")
     c = sub.add_parser("contexto", help="pede ao Claude o contexto de notícias das moedas")
     c.add_argument("moedas", nargs="+")
+    ar = sub.add_parser("arbitragem", help="teste de arbitragem entre corretoras (só leitura)")
+    ar.add_argument("--dados", default=RAIZ / "dados", type=Path)
+    ar.add_argument("--resumo-so", action="store_true", help="só refaz o resumo, sem coletar")
     a = ap.parse_args()
 
     cfg = yaml.safe_load(a.config.read_text())
-    if a.cmd == "rodar":
+    if a.cmd == "arbitragem":
+        from .arbitragem import rodar as rodar_arb
+        rodar_arb(cfg, a.dados, a.resumo_so)
+    elif a.cmd == "rodar":
         from .ao_vivo import rodar
         rodar(cfg, a.dados, forcar_resumo=a.resumo)
     elif a.cmd == "backtest":

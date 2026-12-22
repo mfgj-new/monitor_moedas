@@ -1,0 +1,52 @@
+name: Teste de arbitragem
+
+# Compara os livros de ofertas de Coinbase, Kraken, Bitstamp e Gemini e anota se comprar numa e
+# vender na outra daria lucro depois das taxas. Só leitura. Roda enquanto o teste estiver na janela
+# de config.yaml → arbitragem (inicio + dias); fora dela, sai sem coletar.
+on:
+  schedule:
+    - cron: "*/30 * * * *"   # cada rodada coleta por arbitragem.duracao_min minutos (25), uma amostra por minuto
+  workflow_dispatch:
+
+permissions:
+  contents: write            # para salvar as amostras no ramo "arbitragem"
+
+concurrency:
+  group: arbitragem
+  cancel-in-progress: false
+
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Pegar as amostras já coletadas (ramo arbitragem)
+        run: |
+          if git fetch --depth=1 origin arbitragem:arbitragem; then
+            git worktree add estado arbitragem
+          else
+            git worktree add --orphan -b arbitragem estado
+          fi
+
+      - name: Coletar
+        run: python -m monitor arbitragem --dados estado/dados
+
+      - name: Salvar
+        working-directory: estado
+        run: |
+          git config user.name "monitor-moedas"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dados
+          git diff --cached --quiet && exit 0
+          git commit -q -m "amostras $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3; do git push -q origin arbitragem && exit 0; git pull -q --rebase origin arbitragem; done
+          exit 1

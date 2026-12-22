@@ -166,3 +166,27 @@ ano melhora, é sorte (overfitting).
 - [ ] Depois de 1 ou 2 meses: comparar as duas carteiras ao vivo e decidir qual fica.
 - [ ] Só depois de 2 ou 3 meses de paper: pensar em dinheiro real, com chave **sem
       permissão de saque** e limite de perda diária.
+
+## Teste de arbitragem entre corretoras
+
+Pergunta: comprar a moeda numa corretora e vender na outra, onde está mais cara, compensa?
+
+```
+GitHub Actions (arbitragem.yml, a cada 30 min, durante a janela do teste)
+  └─ python -m monitor arbitragem --dados estado/dados
+       1. a cada minuto, por 25 min: lê os livros de ofertas públicos de Coinbase, Kraken, Bitstamp e Gemini
+       2. para cada moeda, simula comprar US$ 1.000 na mais barata e vender na mais cara,
+          andando pelo livro (preço médio de verdade) e descontando a taxa taker das duas
+       3. anota a melhor oportunidade em dados/arbitragem.csv (ramo `arbitragem`)
+       4. refaz dados/arbitragem_resumo.json, que vai para o portal
+```
+
+Dois modos de conta:
+
+- **Com saldo nas duas:** você já tem dólar numa e moeda na outra; não transfere a cada operação.
+- **Transferindo:** a moeda comprada é sacada para a outra corretora toda vez (desconta a taxa de saque;
+  o preço que muda durante a transferência não entra na conta, então a realidade é pior).
+
+O resumo simula operar sempre que o lucro líquido passa de 0,1%, no máximo uma vez a cada 10 minutos
+por moeda, e mostra também a maior diferença de preço antes das taxas (quanto as taxas somadas
+precisariam ser baixas para empatar). Tudo em `config.yaml` → `arbitragem` (janela, valor, taxas).
