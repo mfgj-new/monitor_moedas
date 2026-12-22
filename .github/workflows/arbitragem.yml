@@ -3,13 +3,17 @@ name: Teste de arbitragem
 # Compara os livros de ofertas de Coinbase, Kraken, Bitstamp e Gemini e anota se comprar numa e
 # vender na outra daria lucro depois das taxas. Só leitura. Roda enquanto o teste estiver na janela
 # de config.yaml → arbitragem (inicio + dias); fora dela, sai sem coletar.
+# Cada rodada coleta por arbitragem.duracao_min minutos (170) e, no fim, dispara a próxima, então a
+# coleta é contínua. O agendamento do GitHub atrasa muito (às vezes horas): o cron só religa a corrente
+# se ela parar.
 on:
   schedule:
-    - cron: "*/30 * * * *"   # cada rodada coleta por arbitragem.duracao_min minutos (25), uma amostra por minuto
+    - cron: "17 */3 * * *"
   workflow_dispatch:
 
 permissions:
   contents: write            # para salvar as amostras no ramo "arbitragem"
+  actions: write             # para disparar a rodada seguinte
 
 concurrency:
   group: arbitragem
@@ -18,7 +22,7 @@ concurrency:
 jobs:
   coletar:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 190
     steps:
       - uses: actions/checkout@v4
 
@@ -50,3 +54,11 @@ jobs:
           git commit -q -m "amostras $(date -u +%Y-%m-%dT%H:%MZ)"
           for i in 1 2 3; do git push -q origin arbitragem && exit 0; git pull -q --rebase origin arbitragem; done
           exit 1
+
+      - name: Chamar a próxima rodada (enquanto o teste estiver na janela)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if python -c "import yaml,sys;from datetime import datetime,timezone,timedelta as d;a=yaml.safe_load(open('config.yaml'))['arbitragem'];i=datetime.fromisoformat(a['inicio'].replace('Z','+00:00'));sys.exit(0 if a.get('ativo') and datetime.now(timezone.utc)<i+d(days=float(a.get('dias',7))) else 1)"; then
+            gh workflow run arbitragem.yml --ref "${GITHUB_REF_NAME}"
+          fi

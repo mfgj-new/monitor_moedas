@@ -172,9 +172,9 @@ ano melhora, é sorte (overfitting).
 Pergunta: comprar a moeda numa corretora e vender na outra, onde está mais cara, compensa?
 
 ```
-GitHub Actions (arbitragem.yml, a cada 30 min, durante a janela do teste)
+GitHub Actions (arbitragem.yml: cada rodada coleta ~3h e chama a seguinte, durante a janela do teste)
   └─ python -m monitor arbitragem --dados estado/dados
-       1. a cada minuto, por 25 min: lê os livros de ofertas públicos de Coinbase, Kraken, Bitstamp e Gemini
+       1. a cada minuto, por 170 min: lê os livros de ofertas públicos de Coinbase, Kraken, Bitstamp e Gemini
        2. para cada moeda, simula comprar US$ 1.000 na mais barata e vender na mais cara,
           andando pelo livro (preço médio de verdade) e descontando a taxa taker das duas
        3. anota a melhor oportunidade em dados/arbitragem.csv (ramo `arbitragem`)

@@ -90,7 +90,7 @@ arbitragem:
   ativo: true
   inicio: "2026-12-22T20:00:00Z"   # começo do teste (UTC, 17h em Brasília); para refazer, troque a data
   dias: 7                          # duração do teste
-  duracao_min: 25                  # cada rodada do GitHub Actions coleta por tantos minutos (roda a cada 30)
+  duracao_min: 170                 # cada rodada do GitHub Actions coleta por tantos minutos e, no fim, chama a próxima
   intervalo_seg: 60                # uma amostra por minuto
   valor_usd: 1000                  # tamanho da operação simulada, em dólares
   limiar_lucro: 0.001              # só "opera" se o lucro líquido passar disso (0.001 = 0,1%)
