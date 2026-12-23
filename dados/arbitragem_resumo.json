@@ -2,8 +2,8 @@
  "inicio": "2026-12-22T20:00:00Z",
  "fim": "2026-12-29T20:00:00Z",
  "terminou": false,
- "atualizado": "2026-12-22T22:12:12Z",
- "amostras": 50,
+ "atualizado": "2026-12-23T01:02:42Z",
+ "amostras": 220,
  "valor_usd": 1000.0,
  "limiar_lucro": 0.001,
  "espera_min": 10.0,
@@ -22,15 +22,15 @@
  "lucro_semana_saldo": 0.0,
  "lucro_semana_transfer": 0.0,
  "veredito": "Não compensa: depois das taxas, a diferença de preço entre as corretoras não paga a operação.",
- "taxa_empate_p95": 0.000604598,
+ "taxa_empate_p95": 0.000443137,
  "moedas": [
   {
    "moeda": "BTC-USD",
-   "amostras": 50,
-   "bruto_medio": 5.255769612e-05,
+   "amostras": 220,
+   "bruto_medio": 3.0333445618181816e-05,
    "bruto_max": 0.00261831,
-   "bruto_p95": 0.000604598,
-   "liquido_medio_saldo": -0.011936012000000001,
+   "bruto_p95": 0.000443137,
+   "liquido_medio_saldo": -0.011942560454545453,
    "pct_lucro_saldo": 0.0,
    "pct_lucro_transfer": 0.0,
    "melhor": {
@@ -41,7 +41,7 @@
     "liquido_saldo": -0.0112777,
     "liquido_transfer": -0.0351141
    },
-   "par_mais_comum": "kraken→bitstamp",
+   "par_mais_comum": "bitstamp→kraken",
    "sim_saldo": {
     "operacoes": 0,
     "lucro_usd": 0.0
@@ -53,20 +53,20 @@
   },
   {
    "moeda": "ETH-USD",
-   "amostras": 50,
-   "bruto_medio": 1.4058475599999999e-05,
-   "bruto_max": 0.000613264,
-   "bruto_p95": 0.000326703,
-   "liquido_medio_saldo": -0.011954112,
+   "amostras": 220,
+   "bruto_medio": 3.6658623772727274e-06,
+   "bruto_max": 0.00151105,
+   "bruto_p95": 0.000424742,
+   "liquido_medio_saldo": -0.011964373636363636,
    "pct_lucro_saldo": 0.0,
    "pct_lucro_transfer": 0.0,
    "melhor": {
-    "tempo": "2026-12-22T22:03:12Z",
-    "compra": "kraken",
-    "venda": "bitstamp",
-    "bruto": 0.000309016,
-    "liquido_saldo": -0.0116627,
-    "liquido_transfer": -0.0147579
+    "tempo": "2026-12-22T22:30:42Z",
+    "compra": "bitstamp",
+    "venda": "kraken",
+    "bruto": 0.000504496,
+    "liquido_saldo": -0.0114695,
+    "liquido_transfer": -0.0161321
    },
    "par_mais_comum": "bitstamp→kraken",
    "sim_saldo": {
@@ -80,20 +80,20 @@
   },
   {
    "moeda": "SOL-USD",
-   "amostras": 50,
-   "bruto_medio": -6.189411399999778e-05,
-   "bruto_max": 0.00107579,
+   "amostras": 220,
+   "bruto_medio": -6.598024881818081e-05,
+   "bruto_max": 0.00237627,
    "bruto_p95": 0.000343255,
-   "liquido_medio_saldo": -0.012049098000000001,
+   "liquido_medio_saldo": -0.012046790454545453,
    "pct_lucro_saldo": 0.0,
    "pct_lucro_transfer": 0.0,
    "melhor": {
-    "tempo": "2026-12-22T22:02:12Z",
-    "compra": "bitstamp",
-    "venda": "kraken",
-    "bruto": 0.00021736,
-    "liquido_saldo": -0.0117532,
-    "liquido_transfer": -0.0123606
+    "tempo": "2026-12-22T23:15:42Z",
+    "compra": "coinbase",
+    "venda": "bitstamp",
+    "bruto": 0.00237627,
+    "liquido_saldo": -0.0106185,
+    "liquido_transfer": -0.0106795
    },
    "par_mais_comum": "bitstamp→kraken",
    "sim_saldo": {
@@ -107,22 +107,22 @@
   },
   {
    "moeda": "XRP-USD",
-   "amostras": 50,
-   "bruto_medio": -8.3134504e-06,
-   "bruto_max": 0.00043185,
-   "bruto_p95": 0.000308673,
-   "liquido_medio_saldo": -0.011976224,
+   "amostras": 220,
+   "bruto_medio": -7.972475618182323e-06,
+   "bruto_max": 0.000770299,
+   "bruto_p95": 0.000290342,
+   "liquido_medio_saldo": -0.011975879545454546,
    "pct_lucro_saldo": 0.0,
    "pct_lucro_transfer": 0.0,
    "melhor": {
-    "tempo": "2026-12-22T20:20:53Z",
-    "compra": "bitstamp",
-    "venda": "kraken",
-    "bruto": 0.000321621,
-    "liquido_saldo": -0.0116502,
-    "liquido_transfer": -0.0117243
+    "tempo": "2026-12-22T23:07:42Z",
+    "compra": "kraken",
+    "venda": "bitstamp",
+    "bruto": 0.000498218,
+    "liquido_saldo": -0.0114757,
+    "liquido_transfer": -0.0116325
    },
-   "par_mais_comum": "bitstamp→kraken",
+   "par_mais_comum": "kraken→bitstamp",
    "sim_saldo": {
     "operacoes": 0,
     "lucro_usd": 0.0
@@ -136,9 +136,15 @@
  "dias": [
   {
    "dia": "2026-12-22",
-   "amostras": 200,
+   "amostras": 632,
    "com_lucro": 0,
-   "melhor": -0.0112777
+   "melhor": -0.0106185
+  },
+  {
+   "dia": "2026-12-23",
+   "amostras": 248,
+   "com_lucro": 0,
+   "melhor": -0.0114391
   }
  ],
  "falhas": {}
