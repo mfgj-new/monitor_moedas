@@ -2,8 +2,8 @@
  "inicio": "2026-12-22T20:00:00Z",
  "fim": "2026-12-29T20:00:00Z",
  "terminou": false,
- "atualizado": "2026-12-23T09:34:15Z",
- "amostras": 730,
+ "atualizado": "2026-12-23T12:24:48Z",
+ "amostras": 900,
  "valor_usd": 1000.0,
  "limiar_lucro": 0.001,
  "espera_min": 10.0,
@@ -26,11 +26,11 @@
  "moedas": [
   {
    "moeda": "BTC-USD",
-   "amostras": 730,
-   "bruto_medio": 3.942511766027397e-05,
+   "amostras": 900,
+   "bruto_medio": 4.394165863666667e-05,
    "bruto_max": 0.00261831,
    "bruto_p95": 0.000360176,
-   "liquido_medio_saldo": -0.011930412876712327,
+   "liquido_medio_saldo": -0.011925692333333333,
    "pct_lucro_saldo": 0.0,
    "pct_lucro_transfer": 0.0,
    "melhor": {
@@ -53,11 +53,11 @@
   },
   {
    "moeda": "ETH-USD",
-   "amostras": 730,
-   "bruto_medio": 7.1962594835622525e-06,
+   "amostras": 900,
+   "bruto_medio": 1.1564563000000494e-05,
    "bruto_max": 0.00151105,
-   "bruto_p95": 0.000355326,
-   "liquido_medio_saldo": -0.01196225301369863,
+   "bruto_p95": 0.000335579,
+   "liquido_medio_saldo": -0.011957679666666667,
    "pct_lucro_saldo": 0.0,
    "pct_lucro_transfer": 0.0,
    "melhor": {
@@ -68,7 +68,7 @@
     "liquido_saldo": -0.0114695,
     "liquido_transfer": -0.0161321
    },
-   "par_mais_comum": "bitstamp→kraken",
+   "par_mais_comum": "kraken→bitstamp",
    "sim_saldo": {
     "operacoes": 0,
     "lucro_usd": 0.0
@@ -80,11 +80,11 @@
   },
   {
    "moeda": "SOL-USD",
-   "amostras": 730,
-   "bruto_medio": -7.221072783561537e-05,
+   "amostras": 900,
+   "bruto_medio": -7.30345663444432e-05,
    "bruto_max": 0.00237627,
-   "bruto_p95": 0.000258303,
-   "liquido_medio_saldo": -0.01204344383561644,
+   "bruto_p95": 0.000256542,
+   "liquido_medio_saldo": -0.012043483555555555,
    "pct_lucro_saldo": 0.0,
    "pct_lucro_transfer": 0.0,
    "melhor": {
@@ -107,11 +107,11 @@
   },
   {
    "moeda": "XRP-USD",
-   "amostras": 730,
-   "bruto_medio": -8.157916317807764e-06,
+   "amostras": 900,
+   "bruto_medio": -1.1932933128888273e-05,
    "bruto_max": 0.000858436,
-   "bruto_p95": 0.000239971,
-   "liquido_medio_saldo": -0.011976060958904109,
+   "bruto_p95": 0.000233366,
+   "liquido_medio_saldo": -0.011979789888888889,
    "pct_lucro_saldo": 0.0,
    "pct_lucro_transfer": 0.0,
    "melhor": {
@@ -142,7 +142,7 @@
   },
   {
    "dia": "2026-12-23",
-   "amostras": 2288,
+   "amostras": 2968,
    "com_lucro": 0,
    "melhor": -0.0113139
   }
