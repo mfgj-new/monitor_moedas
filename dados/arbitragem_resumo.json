@@ -2,8 +2,8 @@
  "inicio": "2026-12-22T20:00:00Z",
  "fim": "2026-12-29T20:00:00Z",
  "terminou": false,
- "atualizado": "2026-12-23T03:53:10Z",
- "amostras": 390,
+ "atualizado": "2026-12-23T06:43:42Z",
+ "amostras": 560,
  "valor_usd": 1000.0,
  "limiar_lucro": 0.001,
  "espera_min": 10.0,
@@ -22,15 +22,15 @@
  "lucro_semana_saldo": 0.0,
  "lucro_semana_transfer": 0.0,
  "veredito": "Não compensa: depois das taxas, a diferença de preço entre as corretoras não paga a operação.",
- "taxa_empate_p95": 0.000418506,
+ "taxa_empate_p95": 0.000397419,
  "moedas": [
   {
    "moeda": "BTC-USD",
-   "amostras": 390,
-   "bruto_medio": 3.7066543528205124e-05,
+   "amostras": 560,
+   "bruto_medio": 3.872233819642857e-05,
    "bruto_max": 0.00261831,
-   "bruto_p95": 0.000418506,
-   "liquido_medio_saldo": -0.01193393358974359,
+   "bruto_p95": 0.000397419,
+   "liquido_medio_saldo": -0.011931522321428571,
    "pct_lucro_saldo": 0.0,
    "pct_lucro_transfer": 0.0,
    "melhor": {
@@ -53,11 +53,11 @@
   },
   {
    "moeda": "ETH-USD",
-   "amostras": 390,
-   "bruto_medio": 6.159528033333334e-06,
+   "amostras": 560,
+   "bruto_medio": 6.16888945178611e-06,
    "bruto_max": 0.00151105,
-   "bruto_p95": 0.000409368,
-   "liquido_medio_saldo": -0.011964466666666666,
+   "bruto_p95": 0.000368979,
+   "liquido_medio_saldo": -0.011963682142857143,
    "pct_lucro_saldo": 0.0,
    "pct_lucro_transfer": 0.0,
    "melhor": {
@@ -80,11 +80,11 @@
   },
   {
    "moeda": "SOL-USD",
-   "amostras": 390,
-   "bruto_medio": -7.325408246153733e-05,
+   "amostras": 560,
+   "bruto_medio": -7.125023714285595e-05,
    "bruto_max": 0.00237627,
-   "bruto_p95": 0.000307974,
-   "liquido_medio_saldo": -0.012048046923076922,
+   "bruto_p95": 0.000302791,
+   "liquido_medio_saldo": -0.01204373875,
    "pct_lucro_saldo": 0.0,
    "pct_lucro_transfer": 0.0,
    "melhor": {
@@ -107,11 +107,11 @@
   },
   {
    "moeda": "XRP-USD",
-   "amostras": 390,
-   "bruto_medio": -1.0952987030769516e-05,
+   "amostras": 560,
+   "bruto_medio": -9.005034557143055e-06,
    "bruto_max": 0.000858436,
-   "bruto_p95": 0.000251512,
-   "liquido_medio_saldo": -0.011978824102564104,
+   "bruto_p95": 0.000239971,
+   "liquido_medio_saldo": -0.011976899107142858,
    "pct_lucro_saldo": 0.0,
    "pct_lucro_transfer": 0.0,
    "melhor": {
@@ -142,10 +142,12 @@
   },
   {
    "dia": "2026-12-23",
-   "amostras": 928,
+   "amostras": 1608,
    "com_lucro": 0,
    "melhor": -0.0114391
   }
  ],
- "falhas": {}
+ "falhas": {
+  "coinbase BTC-USD": 2
+ }
 }
