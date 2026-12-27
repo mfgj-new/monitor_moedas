@@ -1,13 +1,13 @@
 # Relatório do paper trading
 
 ```
-📊 Carteira de mentira — 26/12 21:37 UTC
-Patrimônio: $991,16 (-0,9% desde 2026-12-02)
+📊 Carteira de mentira — 27/12 01:19 UTC
+Patrimônio: $989,03 (-1,1% desde 2026-12-02)
 Caixa: $538,39
-Só segurar as moedas: $870,15 (-13,0%)
-• BTC-USD: $145,13 (+2,9%), stop $47.226,13
-• XRP-USD: $162,08 (-1,6%), stop $0,7798
-• ETH-USD: $145,57 (-2,0%), stop $1.501,44
+Só segurar as moedas: $865,14 (-13,5%)
+• BTC-USD: $144,50 (+2,5%), stop $47.226,13
+• XRP-USD: $160,83 (-2,4%), stop $0,7798
+• ETH-USD: $145,31 (-2,1%), stop $1.501,44
 Operações fechadas: 2, acerto 0%, resultado -$6,96
 
 Estratégia paralela — rompimento diário: $1.000,00 (+0,0% desde 2026-12-07)
