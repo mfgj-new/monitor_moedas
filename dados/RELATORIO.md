@@ -1,13 +1,12 @@
 # Relatório do paper trading
 
 ```
-📊 Carteira de mentira — 28/12 00:51 UTC
-Patrimônio: $986,86 (-1,3% desde 2026-12-02)
-Caixa: $696,71
-Só segurar as moedas: $862,88 (-13,7%)
-• BTC-USD: $144,66 (+2,6%), stop $47.808,50
-• ETH-USD: $145,49 (-2,0%), stop $1.525,31
-Operações fechadas: 3, acerto 0%, resultado -$13,54
+📊 Carteira de mentira — 28/12 07:55 UTC
+Patrimônio: $981,84 (-1,8% desde 2026-12-02)
+Caixa: $839,10
+Só segurar as moedas: $848,59 (-15,1%)
+• ETH-USD: $142,74 (-3,9%), stop $1.525,31
+Operações fechadas: 4, acerto 25%, resultado -$12,28
 
 Estratégia paralela — rompimento diário: $1.000,00 (+0,0% desde 2026-12-07)
 Sem posições abertas.
@@ -17,6 +16,7 @@ Sem posições abertas.
 
 | quando | moeda | lado | preço | valor | resultado | motivo |
 |---|---|---|---|---|---|---|
+| 2026-12-28 04:00 UTC | BTC-USD | venda | $48.525,16 | $142,39 | $1,26 (+0,9%) | fechou abaixo da mínima de 10 velas |
 | 2026-12-28 00:00 UTC | XRP-USD | venda | $0,7886 | $158,32 | -$6,57 (-4,0%) | fechou abaixo da mínima de 10 velas |
 | 2026-12-25 12:00 UTC | ETH-USD | compra | $1.610,05 | $148,62 |  | rompeu a máxima de 20 velas, acima da EMA 100, RSI 65 |
 | 2026-12-24 16:00 UTC | XRP-USD | compra | $0,8197 | $164,90 |  | rompeu a máxima de 20 velas, acima da EMA 100, RSI 70 |
