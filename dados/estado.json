@@ -1,29 +1,21 @@
 {
   "carteira": {
-    "caixa": 839.1019937415604,
+    "caixa": 979.5463117268407,
     "taxa": 0.001,
     "deslize": 0.0005,
     "risco_por_operacao": 0.01,
     "max_por_moeda": 0.25,
     "valor_minimo": 10,
-    "posicoes": {
-      "ETH-USD": {
-        "qtd": 0.09221423068281497,
-        "preco_entrada": 1610.054625,
-        "stop": 1525.3093742898045,
-        "entrada_em": "2026-12-25 12:00 UTC",
-        "custo": 148.61841855028482
-      }
-    }
+    "posicoes": {}
   },
-  "ultima_vela": "2026-12-28T00:00:00+00:00",
+  "ultima_vela": "2026-12-28T12:00:00+00:00",
   "alertas": {
     "BTC-USD": "2026-12-22T23:45+00:00",
     "SOL-USD": "2026-12-19T10:34+00:00",
     "XRP-USD": "2026-12-17T18:16+00:00",
     "ETH-USD": "2026-12-19T04:44+00:00"
   },
-  "ultimo_resumo": "2026-12-27",
+  "ultimo_resumo": "2026-12-28",
   "criado_em": "2026-12-02T18:38+00:00",
   "saldo_inicial": 1000,
   "segurar": {
