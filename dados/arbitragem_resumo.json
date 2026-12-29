@@ -2,8 +2,8 @@
  "inicio": "2026-12-22T20:00:00Z",
  "fim": "2026-12-29T20:00:00Z",
  "terminou": false,
- "atualizado": "2026-12-29T10:32:52Z",
- "amostras": 9400,
+ "atualizado": "2026-12-29T13:23:32Z",
+ "amostras": 9570,
  "valor_usd": 1000.0,
  "limiar_lucro": 0.001,
  "espera_min": 10.0,
@@ -26,11 +26,11 @@
  "moedas": [
   {
    "moeda": "BTC-USD",
-   "amostras": 9400,
-   "bruto_medio": 6.572028783391488e-05,
+   "amostras": 9570,
+   "bruto_medio": 6.576099467155693e-05,
    "bruto_max": 0.00405753,
    "bruto_p95": 0.000385866,
-   "liquido_medio_saldo": -0.01190359674468085,
+   "liquido_medio_saldo": -0.01190354710553814,
    "pct_lucro_saldo": 0.0,
    "pct_lucro_transfer": 0.0,
    "melhor": {
@@ -53,11 +53,11 @@
   },
   {
    "moeda": "ETH-USD",
-   "amostras": 9400,
-   "bruto_medio": 3.337691247464182e-05,
+   "amostras": 9570,
+   "bruto_medio": 3.3101562328279326e-05,
    "bruto_max": 0.00395673,
-   "bruto_p95": 0.000344993,
-   "liquido_medio_saldo": -0.011935659117021276,
+   "bruto_p95": 0.000345465,
+   "liquido_medio_saldo": -0.011935919885057471,
    "pct_lucro_saldo": 0.0,
    "pct_lucro_transfer": 0.0,
    "melhor": {
@@ -80,11 +80,11 @@
   },
   {
    "moeda": "SOL-USD",
-   "amostras": 9400,
-   "bruto_medio": -5.6247047784843674e-05,
+   "amostras": 9570,
+   "bruto_medio": -5.614045515648175e-05,
    "bruto_max": 0.00253036,
-   "bruto_p95": 0.000350508,
-   "liquido_medio_saldo": -0.012024634670212767,
+   "bruto_p95": 0.000348733,
+   "liquido_medio_saldo": -0.01202451051201672,
    "pct_lucro_saldo": 0.0,
    "pct_lucro_transfer": 0.0,
    "melhor": {
@@ -107,11 +107,11 @@
   },
   {
    "moeda": "XRP-USD",
-   "amostras": 9400,
-   "bruto_medio": -6.388652324352579e-06,
+   "amostras": 9570,
+   "bruto_medio": -6.475592776793558e-06,
    "bruto_max": 0.00200989,
-   "bruto_p95": 0.000310189,
-   "liquido_medio_saldo": -0.011975585223404256,
+   "bruto_p95": 0.000308246,
+   "liquido_medio_saldo": -0.01197564854754441,
    "pct_lucro_saldo": 0.0,
    "pct_lucro_transfer": 0.0,
    "melhor": {
@@ -178,7 +178,7 @@
   },
   {
    "dia": "2026-12-29",
-   "amostras": 2520,
+   "amostras": 3200,
    "com_lucro": 0,
    "melhor": -0.0107845
   }
