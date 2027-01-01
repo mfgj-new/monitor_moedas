@@ -1,12 +1,12 @@
 # Relatório do paper trading
 
 ```
-📊 Carteira de mentira — 01/01 16:31 UTC
-Patrimônio: $968,75 (-3,1% desde 2026-12-02)
+📊 Carteira de mentira — 01/01 22:39 UTC
+Patrimônio: $959,61 (-4,0% desde 2026-12-02)
 Caixa: $624,23
-Só segurar as moedas: $858,96 (-14,1%)
-• BTC-USD: $177,30 (-4,0%), stop $48.579,77
-• ETH-USD: $167,22 (-1,8%), stop $1.552,69
+Só segurar as moedas: $840,77 (-15,9%)
+• BTC-USD: $172,77 (-6,5%), stop $48.579,77
+• ETH-USD: $162,61 (-4,5%), stop $1.552,69
 Operações fechadas: 5, acerto 20%, resultado -$20,45
 
 Estratégia paralela — rompimento diário: $1.000,00 (+0,0% desde 2026-12-07)
