@@ -1,13 +1,12 @@
 # Relatório do paper trading
 
 ```
-📊 Carteira de mentira — 01/01 22:39 UTC
-Patrimônio: $959,61 (-4,0% desde 2026-12-02)
-Caixa: $624,23
-Só segurar as moedas: $840,77 (-15,9%)
-• BTC-USD: $172,77 (-6,5%), stop $48.579,77
-• ETH-USD: $162,61 (-4,5%), stop $1.552,69
-Operações fechadas: 5, acerto 20%, resultado -$20,45
+📊 Carteira de mentira — 02/01 03:15 UTC
+Patrimônio: $960,15 (-4,0% desde 2026-12-02)
+Caixa: $960,15
+Só segurar as moedas: $824,17 (-17,6%)
+Sem posições abertas.
+Operações fechadas: 7, acerto 14%, resultado -$39,85
 
 Estratégia paralela — rompimento diário: $1.000,00 (+0,0% desde 2026-12-07)
 Sem posições abertas.
@@ -17,6 +16,8 @@ Sem posições abertas.
 
 | quando | moeda | lado | preço | valor | resultado | motivo |
 |---|---|---|---|---|---|---|
+| 2027-01-02 00:00 UTC | ETH-USD | venda | $1.551,92 | $160,55 | -$9,84 (-5,8%) | stop em 1,553 |
+| 2027-01-02 00:00 UTC | BTC-USD | venda | $48.555,48 | $175,37 | -$9,55 (-5,2%) | stop em 4.858e+04 |
 | 2026-12-31 04:00 UTC | ETH-USD | compra | $1.643,74 | $170,39 |  | rompeu a máxima de 20 velas, acima da EMA 100, RSI 67 |
 | 2026-12-31 04:00 UTC | BTC-USD | compra | $51.097,96 | $184,93 |  | rompeu a máxima de 20 velas, acima da EMA 100, RSI 68 |
 | 2026-12-28 08:00 UTC | ETH-USD | venda | $1.524,55 | $140,44 | -$8,17 (-5,5%) | stop em 1,525 |
